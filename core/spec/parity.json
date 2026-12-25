@@ -227,7 +227,18 @@
           ]
         }
       ],
-      "android": []
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/androidTest/kotlin/<package>/BackgroundTest.kt",
+          "test": [
+            "backgroundIsTheBackdropAndTheChangeIsALine"
+          ],
+          "loads": [
+            "core/test/background-fixture.js"
+          ]
+        }
+      ]
     },
     "bubble-colours": {
       "what": "the other person's bubble wears the theme accent and ours the quiet tint, each with its text at 4.5:1",
@@ -613,7 +624,18 @@
           ]
         }
       ],
-      "android": []
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/androidTest/kotlin/<package>/LateNoticeTest.kt",
+          "test": [
+            "pressedNoticeRevealsALateMessage"
+          ],
+          "loads": [
+            "core/test/late-notice-fixture.js"
+          ]
+        }
+      ]
     },
     "live-photo": {
       "what": "a Live Photo opens on its still, and a real press on LIVE plays the motion over it and brings the still back",
@@ -633,7 +655,18 @@
           ]
         }
       ],
-      "android": []
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/androidTest/kotlin/<package>/LivePhotoTest.kt",
+          "test": [
+            "liveControlPlaysTheMotion"
+          ],
+          "loads": [
+            "core/test/live-photo-fixture.js"
+          ]
+        }
+      ]
     },
     "load-order": {
       "what": "on-screen media loads before off-screen media, and a fetch flung past does not outlive the fling",
@@ -1318,34 +1351,21 @@
           ]
         }
       ],
-      "android": []
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/androidTest/kotlin/<package>/VideoTileTest.kt",
+          "test": [
+            "videoTilesShowAPicture"
+          ],
+          "loads": [
+            "core/test/video-tile-fixture.js"
+          ]
+        }
+      ]
     }
   },
   "gaps": [
-    {
-      "behaviour": "background",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "the conversation background is proven in the iOS shell only: no instrumented test runs background-fixture.js in the Android web view and reads the colour the screen shows"
-    },
-    {
-      "behaviour": "late-notice",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "the late notice is proven in the iOS shell only: no instrumented test raises a notice for a message the server does not hold yet and presses it from the shade"
-    },
-    {
-      "behaviour": "live-photo",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "the Live Photo press is proven in the iOS shell only: no instrumented test presses LIVE in the Android web view and reads the motion play"
-    },
-    {
-      "behaviour": "video-tile",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "the video tile picture is proven in the iOS shell only: no instrumented test reads the tiles' own pixels in the Android web view"
-    },
     {
       "behaviour": "background",
       "platform": "desktop",
