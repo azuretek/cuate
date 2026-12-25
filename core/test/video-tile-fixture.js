@@ -36,9 +36,16 @@
   root.applyTheme();
 
   // The video, served by the shell's own scheme from the bundle and typed as the server types it.
-  const r = await fetch(new URL('/live-photo-fixture.mp4', document.baseURI));
-  if (!r.ok) throw new Error('the video fixture answered ' + r.status);
-  const video = new Blob([await r.arrayBuffer()], { type: 'video/mp4' });
+  // A test that hands the page its clip (the Android test APK holds it, the app has no route to it) sets it first.
+  let bytes;
+  if (typeof window.fixtureVideoBase64 === 'string' && window.fixtureVideoBase64) {
+    bytes = Uint8Array.from(atob(window.fixtureVideoBase64), (c) => c.charCodeAt(0));
+  } else {
+    const r = await fetch(new URL('/live-photo-fixture.mp4', document.baseURI));
+    if (!r.ok) throw new Error('the video fixture answered ' + r.status);
+    bytes = await r.arrayBuffer();
+  }
+  const video = new Blob([bytes], { type: 'video/mp4' });
   // The poster: a still at the video's own three by four, in bands no empty tile could be mistaken for.
   const canvas = document.createElement('canvas');
   canvas.width = 120;

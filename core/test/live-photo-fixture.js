@@ -19,7 +19,9 @@
   marker.setAttribute('aria-label', 'live:boot at=' + markerAt);
   marker.textContent = 'live:boot at=' + markerAt;
   document.body.append(marker);
-  const { observeLiveMotion, createLiveTrace, traceCall, recordMediaEvent, livePhase, recordMounts } = await import(new URL('/live-photo-observation.js', document.baseURI));
+  // A shell that serves this folder imports the observation module beside this script; one whose test hands the page
+  // its fixtures (the Android test APK holds them, the app has no route to them) sets it on window first.
+  const { observeLiveMotion, createLiveTrace, traceCall, recordMediaEvent, livePhase, recordMounts } = window.fixtureObservation || await import(new URL('/live-photo-observation.js', document.baseURI));
   const trace = createLiveTrace();
   trace.entries.push({ event: 'marker-published', at: markerAt });
   const traceOutput = document.createElement('output');
@@ -85,9 +87,14 @@
   const motion = async () => {
     trace.note('fetch-start');
     try {
-      const r = await fetch(new URL('/live-photo-fixture.mp4', document.baseURI));
-      if (!r.ok) throw new Error('the motion fixture answered ' + r.status);
-      const bytes = await r.arrayBuffer();
+      let bytes;
+      if (typeof window.fixtureVideoBase64 === 'string' && window.fixtureVideoBase64) {
+        bytes = Uint8Array.from(atob(window.fixtureVideoBase64), (c) => c.charCodeAt(0));
+      } else {
+        const r = await fetch(new URL('/live-photo-fixture.mp4', document.baseURI));
+        if (!r.ok) throw new Error('the motion fixture answered ' + r.status);
+        bytes = await r.arrayBuffer();
+      }
       trace.note('fetch-complete');
       return new Blob([bytes], { type: 'video/mp4' });
     } catch (error) {
