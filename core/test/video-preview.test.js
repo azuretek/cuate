@@ -79,13 +79,9 @@ test('a picture never asks for a poster (issue 415)', () => {
 
 // The proof in the shell's own web view (issue 415): a Debug-only fixture draws two synthetic video tiles, one with a
 // poster and one without, and the iOS UI test reads each tile's pixels.
-test('the video tile fixture is a Debug seam the iOS UI test reads by its pixels (issue 415)', () => {
+test('the iOS UI test reads the video tile fixture by its pixels (issue 415)', () => {
   const read = (f) => readFileSync(new URL('../../' + f, import.meta.url), 'utf8');
   const naming = JSON.parse(read('core/spec/naming.json'));
-  const shell = read('ios/' + naming.product + '/ShellView.swift');
-  assert.match(shell, /#if DEBUG[\s\S]*--video-tile-fixture[\s\S]*#endif/, 'the fixture is a Debug seam');
-  assert.match(read('ios/project.yml'), /CONFIGURATION.*Debug[\s\S]*core\/test\/video-tile-fixture\.js/, 'copied into test builds only');
   const uiTest = read('ios/' + naming.product + 'UITests/VideoTileTests.swift');
   for (const part of ['--video-tile-fixture', 'Play poster-clip.mp4', 'Play plain-clip.mp4', '.screenshot()']) assert.ok(uiTest.includes(part), 'the UI test reads both tiles by their pixels: ' + part);
-  assert.doesNotMatch(read('core/app/main.js'), /video-tile-fixture/);
 });

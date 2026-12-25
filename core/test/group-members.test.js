@@ -1,8 +1,7 @@
 // A group's people changing (issue 456): a person added, removed or leaving is a quiet centred line in the conversation
-// naming who did it and whom, the chat list preview says the same, and every platform runs the same proof of it.
+// naming who did it and whom, the chat list preview says the same, and every platform runs the same proof of it (core/test/parity.test.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { applyMessageToChats, chatPreview, eventText, eventPreview } from '../app/rules/chats.js';
 import { mapMessage } from '../app/rules/engine-imsg.js';
 
@@ -13,8 +12,6 @@ globalThis.document = { createTreeWalker() { return {}; }, createComment() { ret
 await import('../app/components/app-root.js');
 const conversation = defined['app-conversation'].prototype;
 
-const read = (p) => readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const naming = JSON.parse(read('core/spec/naming.json'));
 function words(value) {
   if (typeof value === 'string' || typeof value === 'number') return String(value);
   if (Array.isArray(value)) return value.map(words).join('');
@@ -58,16 +55,4 @@ test('the line is a quiet centred event row, never a bubble, and the preview say
   const { chats } = applyMessageToChats([{ id: '2', isGroup: true, participants: ['riley@example.com', SAM], members: [], unread: 0, lastMessageAt: '2026-01-15T10:00:00.000Z', lastMessage: null }], msg);
   assert.equal(chatPreview(chats[0]), 'riley@example.com left the conversation', 'an unnamed sender is their address in the preview too');
   assert.deepEqual(chats[0].participants, [SAM]);
-});
-
-test('every platform runs the same group members proof (issue 456)', () => {
-  assert.match(read('core/test/group-members-fixture.js'), /window\.membersProof = /);
-  const shell = read('ios/' + naming.product + '/ShellView.swift');
-  assert.match(shell, /#if DEBUG[\s\S]*--group-members-fixture[\s\S]*#endif/, 'the iOS fixture is a Debug seam');
-  assert.match(read('ios/project.yml'), /CONFIGURATION.*Debug[\s\S]*core\/test\/group-members-fixture\.js/, 'copied into test builds only');
-  assert.match(read('ios/' + naming.product + 'UITests/GroupMembersTests.swift'), /--group-members-fixture[\s\S]*hasPrefix\("members:pass"\)/);
-  const pkg = 'com/azuretek/' + naming.product.toLowerCase();
-  assert.match(read('android/app/src/androidTest/kotlin/' + pkg + '/GroupMembersTest.kt'), /PageFixture\.run\(scenario, "group-members-fixture\.js", "membersProof"\)/);
-  assert.match(read('.github/workflows/android.yml'), /group-members\.png/);
-  assert.match(read('desktop/scripts/smoke.mjs'), /key: 'groupMembers'/, 'the desktop smoke checks it on every desktop platform');
 });

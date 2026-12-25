@@ -131,20 +131,11 @@ test('every platform walks the live path that showed the old-engine banner (issu
   assert.match(read('android/app/src/androidTest/kotlin/com/azuretek/' + naming.product.toLowerCase() + '/HistoryScrollTest.kt'), /optBoolean\("bothShown"\)/);
 });
 
-test('every platform runs the same history scroll walk (issue 535)', () => {
+// The desktop runs the same walk in its packaged proof, which the smoke runs; that every shell runs the fixture is
+// core/test/parity.test.js.
+test('the desktop proof drives the same history walk the phones run (issue 535)', () => {
   const fixture = read('core/test/history-scroll-fixture.js');
   assert.match(fixture, /globalThis\.historyWalk = /);
-  assert.match(fixture, /window\.historyScrollProof = /);
-  const shell = read('ios/' + naming.product + '/ShellView.swift');
-  assert.match(shell, /#if DEBUG[\s\S]*--history-scroll-fixture[\s\S]*#endif/, 'the iOS fixture is a Debug seam');
-  assert.match(read('ios/project.yml'), /CONFIGURATION.*Debug[\s\S]*core\/test\/history-scroll-fixture\.js/, 'copied into test builds only');
-  assert.match(read('ios/' + naming.product + 'UITests/HistoryScrollTests.swift'), /--history-scroll-fixture[\s\S]*hasPrefix\("scroll:pass"\)/);
-  const pkg = 'com/azuretek/' + naming.product.toLowerCase();
-  assert.match(read('android/app/src/androidTest/kotlin/' + pkg + '/HistoryScrollTest.kt'), /PageFixture\.run\(scenario, "history-scroll-fixture\.js", "historyScrollProof"/);
-  assert.match(read('.github/workflows/android.yml'), /history-scroll\.png/);
   const proof = read('desktop/scripts/prove-history-window.mjs');
-  assert.match(proof, /history-scroll-fixture\.js/, 'the packaged desktop proof loads the same walk');
   assert.match(proof, /historyProof\.walk\(\)/);
-  assert.match(read('desktop/scripts/smoke.mjs'), /prove-history-window\.mjs/, 'which the desktop smoke runs on every desktop platform');
-  assert.doesNotMatch(read('core/app/main.js'), /history-scroll-fixture/);
 });

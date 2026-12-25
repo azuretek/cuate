@@ -74,13 +74,9 @@ test('the conversation plays an effect when its message arrives, names it under 
   assert.match(conv, /<div class="screen-effect" aria-hidden="true"><\/div>/, 'one layer over the conversation for a screen effect');
 });
 
-test('the send effects proof is a Debug seam, copied into test builds only, and the desktop smoke plays them (issue 442)', () => {
-  const shell = read('ios/' + naming.product + '/ShellView.swift');
-  assert.match(shell, /#if DEBUG[\s\S]*--send-effects-fixture[\s\S]*#endif/, 'the fixture is a Debug seam');
-  assert.match(read('ios/project.yml'), /CONFIGURATION.*Debug[\s\S]*core\/test\/send-effects-fixture\.js/, 'copied into test builds only');
+test('the iOS send effects proof reads its verdict, and the desktop smoke plays them (issue 442)', () => {
   const uiTest = read('ios/' + naming.product + 'UITests/SendEffectsTests.swift');
   for (const part of ['--send-effects-fixture', 'hasPrefix("sendfx:pass")', 'Sent with Confetti']) assert.ok(uiTest.includes(part), 'the UI test reads the verdict: ' + part);
-  assert.doesNotMatch(read('core/app/main.js'), /send-effects-fixture/);
   assert.match(read('desktop/scripts/smoke.mjs'), /key: 'sendEffects'/, 'the desktop smoke requires its check');
   assert.match(read('desktop/src/main.js'), /await smokeStep\('send effects'\);[\s\S]*report\.sendEffects = /, 'and the smoke runs it');
 });
@@ -92,5 +88,4 @@ test('the same fixture is the Android proof, run by the instrumented tests and k
   assert.match(uiTest, /proof\.optBoolean\("ok"\)/, 'and fails on its verdict');
   assert.ok(read('android/app/src/androidTest/kotlin/' + pkg + '/PageFixture.kt').includes('object PageFixture'), 'through the shared page fixture seam');
   assert.match(read('.github/workflows/android.yml'), /send-effects\.png/, 'the leg requires the capture');
-  assert.doesNotMatch(read('android/app/src/main/kotlin/' + pkg + '/MainActivity.kt'), /send-effects-fixture|sendEffectsProof/);
 });

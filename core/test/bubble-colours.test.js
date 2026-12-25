@@ -18,23 +18,18 @@ test('the packaged smoke\'s choice contrast reads both bubbles: the received one
   assert.match(read('desktop/scripts/smoke.mjs'), /key: 'choiceContrast', bound: '[^']*received bubble[^']*'/, 'the smoke names what choiceContrast now holds');
 });
 
-test('the bubble colours proof is a Debug seam on iOS, copied into test builds only (issue 459)', () => {
-  const shell = read('ios/' + naming.product + '/ShellView.swift');
-  assert.match(shell, /#if DEBUG[\s\S]*--bubble-colours-fixture[\s\S]*#endif/, 'the fixture is a Debug seam');
-  assert.match(read('ios/project.yml'), /CONFIGURATION.*Debug[\s\S]*core\/test\/bubble-colours-fixture\.js/, 'copied into test builds only');
+// That each phone runs the fixture as a Debug-only seam is core/test/parity.test.js; these hold what this proof keeps.
+test('the iOS bubble colours proof reads the verdict and keeps a capture in each scheme (issue 459)', () => {
   const uiTest = read('ios/' + naming.product + 'UITests/BubbleColoursTests.swift');
-  for (const part of ['--bubble-colours-fixture', 'hasPrefix("bubbles:pass")', 'bubble-colours-light', 'bubble-colours-dark', 'Show dark bubbles']) assert.ok(uiTest.includes(part), 'the UI test reads the verdict and keeps both captures: ' + part);
-  assert.doesNotMatch(read('core/app/main.js'), /bubble-colours-fixture/);
+  for (const part of ['hasPrefix("bubbles:pass")', 'bubble-colours-light', 'bubble-colours-dark', 'Show dark bubbles']) assert.ok(uiTest.includes(part), 'the UI test reads the verdict and keeps both captures: ' + part);
 });
 
-test('the same fixture is the Android proof, run by the instrumented tests and kept by the leg (issue 459)', () => {
+test('the Android bubble colours proof fails on its verdict, and the leg keeps a capture in each scheme (issue 459)', () => {
   const pkg = 'com/azuretek/' + naming.product.toLowerCase();
   const uiTest = read('android/app/src/androidTest/kotlin/' + pkg + '/BubbleColoursTest.kt');
-  assert.match(uiTest, /PageFixture\.run\(scenario, "bubble-colours-fixture\.js", "bubbleColoursProof"\)/, 'the Android test runs the shared fixture');
-  assert.match(uiTest, /proof\.optBoolean\("ok"\)/, 'and fails on its verdict');
+  assert.match(uiTest, /proof\.optBoolean\("ok"\)/, 'the test fails on the fixture\'s verdict');
   const leg = read('.github/workflows/android.yml');
   for (const scheme of ['light', 'dark']) assert.match(leg, new RegExp('bubble-colours-' + scheme + '\\.png'), 'the leg requires the ' + scheme + ' capture');
-  assert.doesNotMatch(read('android/app/src/main/kotlin/' + pkg + '/MainActivity.kt'), /bubble-colours-fixture|bubbleColoursProof/);
 });
 
 test('the fixture checks every theme and scheme it draws, and the conversation and the conventions say the received bubble wears the accent (issue 459)', () => {
