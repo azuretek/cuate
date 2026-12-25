@@ -2,7 +2,7 @@
 // limits hold. Firebase is a fake here, so the tests never reach Google.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ticketFor, ticketValid, readSend, fcmMessage, rateLimiter, SEALED_MAX } from '../src/rules.js';
+import { ticketFor, ticketValid, readSend, fcmMessage, rateLimiter, SEALED_MAX, SEND_KINDS } from '../src/rules.js';
 import { createHandler, LIMITS } from '../src/handler.js';
 
 const SECRET = 'test-secret-not-real';
@@ -68,6 +68,86 @@ test('the sealed payload passes through as it came, with a placeholder the phone
   assert.equal(m.apns.payload.aps.badge, 3);
   assert.equal(m.android.priority, 'high');
   assert.equal(JSON.stringify(m).includes('sender'), false, 'nothing readable is added');
+});
+
+// What Firebase is handed for the two sends Cuate's server makes (server/src/push.js: token, ticket and sealed bytes,
+// and a badge when it has one), written out as the bytes the relay produced before kinds existed. A send without a kind
+// must stay exactly this, so a change for kinds (issue 549) cannot move what Cuate's phones receive by a single byte.
+const SEALED = 'c2VhbGVkLWJ5dGVz_-';
+const CUATE_ALERT = '{"token":"' + TOKEN + '","data":{"v":"1","sealed":"' + SEALED + '"},"apns":{"headers":{"apns-priority":"10","apns-push-type":"alert"},'
+  + '"payload":{"aps":{"mutable-content":1,"alert":{"title":"New message"},"sound":"default"}}},"android":{"priority":"high"}}';
+const CUATE_ALERT_BADGE = CUATE_ALERT.replace('"sound":"default"', '"sound":"default","badge":7');
+
+test("Cuate's sends, which name no kind, reach Firebase byte for byte as before", async () => {
+  const f = fake();
+  const handle = createHandler({ send: f.send, secret: SECRET });
+  const ticket = ticketFor(SECRET, TOKEN);
+  assert.equal((await post(handle, '/send', { token: TOKEN, ticket, sealed: SEALED })).status, 200);
+  assert.equal((await post(handle, '/send', { token: TOKEN, ticket, sealed: SEALED, badge: 7 })).status, 200);
+  assert.equal(JSON.stringify(f.calls[0].message), CUATE_ALERT, 'without a badge');
+  assert.equal(JSON.stringify(f.calls[1].message), CUATE_ALERT_BADGE, 'with a badge');
+  assert.equal('kind' in readSend({ token: TOKEN, ticket, sealed: SEALED }), false, 'a send without a kind gains none');
+});
+
+test('a clear reaches the iPhone as a background push that shows nothing', async () => {
+  const f = fake();
+  const handle = createHandler({ send: f.send, secret: SECRET });
+  const out = await post(handle, '/send', { token: TOKEN, ticket: ticketFor(SECRET, TOKEN), sealed: SEALED, kind: 'clear', badge: 4 });
+  assert.equal(out.status, 200);
+  assert.deepEqual(out.body, { ok: true });
+  const m = f.calls[0].message;
+  assert.equal(f.calls[0].dryRun, false);
+  assert.deepEqual(m.apns.headers, { 'apns-priority': '5', 'apns-push-type': 'background' }, 'Apple takes a background push only at priority 5');
+  assert.deepEqual(m.apns.payload, { aps: { 'content-available': 1 } }, 'no alert, no sound, no badge, nothing to replace');
+  assert.deepEqual(m.data, { v: '1', sealed: SEALED }, 'the sealed bytes pass through as they came');
+  assert.equal('notification' in m, false);
+});
+
+test('a clear reaches Android as a data-only message at high priority', async () => {
+  const f = fake();
+  const handle = createHandler({ send: f.send, secret: SECRET });
+  assert.equal((await post(handle, '/send', { token: TOKEN, ticket: ticketFor(SECRET, TOKEN), sealed: SEALED, kind: 'clear' })).status, 200);
+  const m = f.calls[0].message;
+  assert.deepEqual(m.android, { priority: 'high' }, 'high priority wakes the app; no notification block draws anything');
+  assert.deepEqual(Object.keys(m).sort(), ['android', 'apns', 'data', 'token'], 'no notification block for any platform');
+  assert.equal(m.token, TOKEN);
+  assert.equal(JSON.stringify(m).includes('New message'), false, 'no placeholder a phone could show');
+});
+
+test('a kind the relay does not know is refused and never reaches Firebase', async () => {
+  const f = fake();
+  const handle = createHandler({ send: f.send, secret: SECRET });
+  const ticket = ticketFor(SECRET, TOKEN);
+  assert.deepEqual(SEND_KINDS, ['clear']);
+  for (const kind of ['alert', 'Clear', 'dance', '', null, 1, ['clear'], { clear: true }]) {
+    const out = await post(handle, '/send', { token: TOKEN, ticket, sealed: SEALED, kind });
+    assert.equal(out.status, 400, JSON.stringify(kind));
+    assert.deepEqual(out.body, { error: 'kind' }, JSON.stringify(kind));
+  }
+  assert.equal(f.calls.length, 0);
+});
+
+test('a clear needs the ticket for its token and counts toward the same limit as an alert', async () => {
+  let t = 0;
+  const f = fake();
+  const handle = createHandler({ send: f.send, secret: SECRET, now: () => t });
+  const other = ticketFor(SECRET, 'fake-token:someone-else');
+  assert.equal((await post(handle, '/send', { token: TOKEN, ticket: other, sealed: SEALED, kind: 'clear' })).status, 403);
+  assert.equal(f.calls.length, 0);
+  const ticket = ticketFor(SECRET, TOKEN);
+  for (let i = 0; i < LIMITS.sendPerMinute; i += 1) {
+    const kind = i % 2 ? { kind: 'clear' } : {};
+    assert.equal((await post(handle, '/send', { token: TOKEN, ticket, sealed: SEALED, ...kind })).status, 200);
+  }
+  assert.equal((await post(handle, '/send', { token: TOKEN, ticket, sealed: SEALED, kind: 'clear' })).status, 429);
+  assert.equal((await post(handle, '/send', { token: TOKEN, ticket, sealed: SEALED })).status, 429);
+  t += 60000;
+  assert.equal((await post(handle, '/send', { token: TOKEN, ticket, sealed: SEALED, kind: 'clear' })).status, 200, 'a new window opens');
+});
+
+test('a clear Firebase reports gone is reported gone, like an alert', async () => {
+  const handle = createHandler({ send: fake({ fail: 'messaging/registration-token-not-registered' }).send, secret: SECRET });
+  assert.equal((await post(handle, '/send', { token: TOKEN, ticket: ticketFor(SECRET, TOKEN), sealed: SEALED, kind: 'clear' })).status, 410);
 });
 
 test('a payload too large, or not base64url, is refused', () => {

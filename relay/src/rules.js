@@ -41,6 +41,11 @@ export function readRegister(body) {
   return { token: b.token, platform: b.platform };
 }
 
+// What a send may be besides an alert. A clear asks the phone to remove notifications it already shows, so it is
+// delivered as a background push that wakes the app and shows nothing. A send that names no kind is an alert, as every
+// send was before kinds existed; a kind not named here is refused, never guessed at (issue 549).
+export const SEND_KINDS = ['clear'];
+
 // A send names the token, its ticket and the sealed notification, and nothing the relay could read.
 export function readSend(body) {
   const b = body && typeof body === 'object' ? body : {};
@@ -49,19 +54,35 @@ export function readSend(body) {
   if (typeof b.sealed !== 'string' || !b.sealed.length || b.sealed.length > SEALED_MAX || !B64URL.test(b.sealed)) return { error: 'sealed' };
   const badge = b.badge === undefined ? null : Number(b.badge);
   if (badge !== null && !(Number.isInteger(badge) && badge >= 0 && badge <= 99999)) return { error: 'badge' };
-  return { token: b.token, ticket: b.ticket, sealed: b.sealed, badge };
+  if (b.kind !== undefined && !SEND_KINDS.includes(b.kind)) return { error: 'kind' };
+  const send = { token: b.token, ticket: b.ticket, sealed: b.sealed, badge };
+  if (b.kind !== undefined) send.kind = b.kind;
+  return send;
 }
 
 // The message Firebase delivers. The phone opens the sealed payload itself: on the iPhone a notification service
 // extension replaces the placeholder alert before it is shown, which needs mutable-content; on Android the app's
 // messaging service draws the notification from the data. The placeholder is all anyone sees if the phone cannot open it.
-export function fcmMessage({ token, sealed, badge }) {
+export function fcmMessage({ token, sealed, badge, kind }) {
+  if (kind === 'clear') return clearMessage({ token, sealed });
   const aps = { 'mutable-content': 1, alert: { title: 'New message' }, sound: 'default' };
   if (badge !== null && badge !== undefined) aps.badge = badge;
   return {
     token,
     data: { v: '1', sealed },
     apns: { headers: { 'apns-priority': '10', 'apns-push-type': 'alert' }, payload: { aps } },
+    android: { priority: 'high' },
+  };
+}
+
+// A clear shows nothing, so it carries no alert, sound or badge. The iPhone gets a background push (content-available,
+// which Apple requires at priority 5) that wakes the app to open the sealed bytes; Android gets a data-only message, no
+// notification block, at high priority so the app's messaging service runs at once.
+function clearMessage({ token, sealed }) {
+  return {
+    token,
+    data: { v: '1', sealed },
+    apns: { headers: { 'apns-priority': '5', 'apns-push-type': 'background' }, payload: { aps: { 'content-available': 1 } } },
     android: { priority: 'high' },
   };
 }
