@@ -142,7 +142,17 @@
       "defines": [
         "core/spec/host-bridge.json"
       ],
-      "desktop": [],
+      "desktop": [
+        {
+          "kind": "equivalent",
+          "file": "core/test/build.test.js",
+          "test": [
+            "the shell report derives the channel, install source and update channel"
+          ],
+          "runs": "core/kit/rules/build.js",
+          "substitutes": "the desktop's app.info is clientReport from core/kit/rules/build.js, which desktop/src/main.js answers as it is, so the proof drives that report rather than calling the bridge"
+        }
+      ],
       "ios": [
         {
           "kind": "equivalent",
@@ -214,7 +224,15 @@
       "defines": [
         "core/test/background-fixture.js"
       ],
-      "desktop": [],
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "desktop/scripts/prove-page-fixtures.mjs",
+          "loads": [
+            "core/test/background-fixture.js"
+          ]
+        }
+      ],
       "ios": [
         {
           "kind": "equal",
@@ -611,7 +629,15 @@
       "defines": [
         "core/test/late-notice-fixture.js"
       ],
-      "desktop": [],
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "desktop/scripts/prove-page-fixtures.mjs",
+          "loads": [
+            "core/test/late-notice-fixture.js"
+          ]
+        }
+      ],
       "ios": [
         {
           "kind": "equal",
@@ -642,7 +668,15 @@
       "defines": [
         "core/test/live-photo-fixture.js"
       ],
-      "desktop": [],
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "desktop/scripts/prove-page-fixtures.mjs",
+          "loads": [
+            "core/test/live-photo-fixture.js"
+          ]
+        }
+      ],
       "ios": [
         {
           "kind": "equal",
@@ -1350,7 +1384,16 @@
       "defines": [
         "core/test/video-controls-fixture.js"
       ],
-      "desktop": [],
+      "desktop": [
+        {
+          "kind": "equivalent",
+          "file": "desktop/scripts/prove-page-fixtures.mjs",
+          "loads": [
+            "core/test/video-controls-fixture.js"
+          ],
+          "substitutes": "Chromium's player controls live in the video element's closed shadow tree, which no desktop test can enumerate, so the proof holds the viewer's own controls where a press at their middle reaches them, clear of each other and of the strip along the video's foot where the player draws its controls, and the clip decoded, where the phones read every control from the accessibility tree"
+        }
+      ],
       "ios": [
         {
           "kind": "equal",
@@ -1383,7 +1426,15 @@
       "defines": [
         "core/test/video-tile-fixture.js"
       ],
-      "desktop": [],
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "desktop/scripts/prove-page-fixtures.mjs",
+          "loads": [
+            "core/test/video-tile-fixture.js"
+          ]
+        }
+      ],
       "ios": [
         {
           "kind": "equal",
@@ -1410,184 +1461,6 @@
       ]
     }
   },
-  "gaps": [
-    {
-      "behaviour": "background",
-      "platform": "desktop",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "no desktop proof draws a conversation background: the smoke never sets one, and no Electron harness runs background-fixture.js"
-    },
-    {
-      "behaviour": "late-notice",
-      "platform": "desktop",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "the smoke presses a notice for a message the page already holds (noticeOpens), never one whose message lands after the press"
-    },
-    {
-      "behaviour": "live-photo",
-      "platform": "desktop",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "no desktop proof presses LIVE: the history proof serves the clip for its video items but never plays a Live Photo"
-    },
-    {
-      "behaviour": "video-tile",
-      "platform": "desktop",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "no desktop proof reads a video tile's pixels with and without a poster"
-    },
-    {
-      "behaviour": "video-controls",
-      "platform": "desktop",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "no desktop proof opens a video in the media viewer and holds its controls clear of each other"
-    },
-    {
-      "behaviour": "app-info",
-      "platform": "desktop",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "no desktop test calls app.info and reads the channel and build it answers"
-    }
-  ],
-  "ruleGaps": [
-    {
-      "rule": "Copy is a real button",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "adopted, not yet built (#190): no test can hold a control that is not drawn yet"
-    },
-    {
-      "rule": "Read state is the engine's, never a client's idea",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "the rule names its sources and no test, though the read-sync and read-status tests touch it"
-    },
-    {
-      "rule": "Chat message notifications keep their native route",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "the rule names its sources and no test, though the notice tests touch it"
-    },
-    {
-      "rule": "What a launch draws besides messages is kept on the device too, and drawn before the server answers.",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "the rule names its sources and no test, though the picture cache tests touch it"
-    },
-    {
-      "rule": "The household engine is our fork's build of imsg, deployed by configuration, never by replacing the Homebrew engine.",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "a deployment rule with no test or review named"
-    },
-    {
-      "rule": "Every message we send in the theme's accent bubble, the other person's in a quiet chart-2 tint",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
-    },
-    {
-      "rule": "A window bar of our own, with the controls and a title",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
-    },
-    {
-      "rule": "A full-width update banner",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
-    },
-    {
-      "rule": "About as a separate page reached from a link",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
-    },
-    {
-      "rule": "A smiling chat bubble in a fixed teal as the app and tray icon",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
-    },
-    {
-      "rule": "A document is saved, never opened",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
-    },
-    {
-      "rule": "A recording opens in the media viewer's bare player",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
-    },
-    {
-      "rule": "A density control",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
-    },
-    {
-      "rule": "Text size as a point size from 11 to 20",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
-    },
-    {
-      "rule": "The sort as a select, then a filled pill with four orders",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
-    },
-    {
-      "rule": "A pencil Edit button with a pill, a New group field and an Add group button",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
-    },
-    {
-      "rule": "Theme import by paste only",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
-    },
-    {
-      "rule": "A quote banner above the composer repeating the message answered, and replies quoting their parent",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
-    },
-    {
-      "rule": "A reply icon with a dashed tick on every reply, a thread in a card, and a \"Replying in thread\" row above the composer",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
-    },
-    {
-      "rule": "A curved line on every reply from the other side, running up toward the thread's ghost",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
-    },
-    {
-      "rule": "A ghost of the original above the run of replies, with the reply count under it, and a line between the two bubbles where a thread changes hands",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
-    },
-    {
-      "rule": "The thread view's close control in the contact header, in place of the way back",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
-    },
-    {
-      "rule": "Hover action buttons beside a bubble, a fixed row of six tapbacks and a second emoji picker",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
-    },
-    {
-      "rule": "Reactions on a coloured pill under the bubble",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
-    },
-    {
-      "rule": "Each panel closing its own way",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
-    },
-    {
-      "rule": "Status bar drawn over the page on Android 15 and a white strip on iOS dark",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
-    },
-    {
-      "rule": "The image viewer's X placed just below the contact header's drag strip",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
-    },
-    {
-      "rule": "A plugin payload's link card as a fixed wide box, its long URL wrapping mid-token",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
-    }
-  ]
+  "gaps": [],
+  "ruleGaps": []
 }
