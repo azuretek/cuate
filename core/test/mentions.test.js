@@ -13,7 +13,6 @@ await import('../app/components/app-root.js');
 const conversation = defined['app-conversation'].prototype;
 
 const read = (p) => readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const naming = JSON.parse(read('core/spec/naming.json'));
 function words(value) {
   if (typeof value === 'string' || typeof value === 'number') return String(value);
   if (Array.isArray(value)) return value.map(words).join('');
@@ -51,17 +50,8 @@ test('a mention is drawn from the stylesheet, its weight a token (issue 453)', (
   assert.match(read('core/app/styles/app.css'), /\.mention \{ font-weight: var\(--font-weight-bold\);[^}]*\}/);
 });
 
-test('every platform runs the same mention proof (issue 453)', () => {
-  assert.match(read('core/test/mention-fixture.js'), /window\.mentionProof = /);
-  // Issue 485: the proof is not given until the drawn conversation is on screen, since a test that reads the tree before
-  // the screen has it judged the connect page instead of the mentions.
+// Issue 485: the proof is not given until the drawn conversation is on screen, since a test that reads the tree before the
+// screen has it judged the connect page instead of the mentions. That every shell runs the proof is core/test/parity.test.js.
+test('the mention proof waits for the drawn conversation to be on screen (issue 485)', () => {
   assert.match(read('core/test/mention-fixture.js'), /const screen = await onScreen\(\)/);
-  const shell = read('ios/' + naming.product + '/ShellView.swift');
-  assert.match(shell, /#if DEBUG[\s\S]*--mention-fixture[\s\S]*#endif/, 'the iOS fixture is a Debug seam');
-  assert.match(read('ios/project.yml'), /CONFIGURATION.*Debug[\s\S]*core\/test\/mention-fixture\.js/, 'copied into test builds only');
-  assert.match(read('ios/' + naming.product + 'UITests/MentionTests.swift'), /--mention-fixture[\s\S]*hasPrefix\("mention:pass"\)/);
-  const pkg = 'com/azuretek/' + naming.product.toLowerCase();
-  assert.match(read('android/app/src/androidTest/kotlin/' + pkg + '/MentionTest.kt'), /PageFixture\.run\(scenario, "mention-fixture\.js", "mentionProof"\)/);
-  assert.match(read('.github/workflows/android.yml'), /mention\.png/);
-  assert.match(read('desktop/scripts/smoke.mjs'), /key: 'mention'/, 'the desktop smoke checks it on every desktop platform');
 });

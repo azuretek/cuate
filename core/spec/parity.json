@@ -1,0 +1,1546 @@
+{
+  "description": "The parity inventory (issue 544): every shared behaviour, the shared file that defines it, and the test that holds it on the desktop, on iOS and on Android. A proof is EQUAL when it is the same kind of test against the same file, and EQUIVALENT when the platform does the thing its own way, in which case it says what it substitutes and proves the same observable outcome. A behaviour whose files no shell reads natively, and which is not a page fixture, may instead be proven once under all, by a core test of the code every client runs. A missing proof is never an accepted state: a platform that cannot prove a behaviour yet is a gap linked to the parity issue, and core/test/parity.test.js fails on a behaviour with neither, on a gap whose proof now exists, on a named file or test that does not exist, and on a proof that does not reference the file it claims to load. Read by that test alone.",
+  "fields": {
+    "defines": "the shared files the behaviour is defined by: a page fixture in core/test, a golden file in core/fixtures, a spec a shell reads natively, or the engine bundle",
+    "file": "the test file; with test, the Swift func, the Kotlin @Test fun or the node test title it declares. A desktop prove script under desktop/scripts names no test and must be run by ci.yml or by the desktop smoke",
+    "smoke": "a desktop proof that is a check of the desktop smoke: a key smoke.mjs requires and desktop/src/main.js reports",
+    "loads": "the shared files the proof reads, each one referenced by name in the proof file (comments do not count), or through the source in through",
+    "through": "when the proof reaches the file through the code under test: the source file that reads it, and the symbol the proof uses from it",
+    "runs": "a desktop proof in core/test: the core module the desktop runs itself",
+    "substitutes": "on an equivalent proof: what the platform does instead, and why the outcome it proves is the same",
+    "package": "an Android path writes <package> for the app's Kotlin package directory, which platforms.android.package names in dotted form",
+    "unpaired": "a phone UI test that proves no behaviour of the app (a harness self-test), with why",
+    "support": "a file in a phone test suite that declares no test, with what it is for"
+  },
+  "issue": "https://github.com/azuretek/cuate/issues/544",
+  "platforms": {
+    "desktop": {
+      "tests": [
+        "desktop/test",
+        "desktop/scripts",
+        "core/test"
+      ]
+    },
+    "ios": {
+      "tests": [
+        "ios/CuateUITests",
+        "ios/CuateTests"
+      ],
+      "ui": "ios/CuateUITests"
+    },
+    "android": {
+      "tests": [
+        "android/app/src/androidTest",
+        "android/app/src/test"
+      ],
+      "ui": "android/app/src/androidTest",
+      "package": "com.azuretek.cuate"
+    }
+  },
+  "support": {
+    "ios/CuateUITests/Orientation.swift": "the rotation helper the UI tests share; it declares no test",
+    "ios/CuateUITests/PressUntilStep.swift": "the one press rule every UI test presses through (issue 517); it declares no test",
+    "ios/CuateUITests/SystemSurface.swift": "names the system surface on screen when a UI test fails; it declares no test",
+    "android/app/src/androidTest/kotlin/<package>/PageFixture.kt": "the seam that runs a page fixture in the Android web view; it declares no test",
+    "android/app/src/androidTest/kotlin/<package>/SystemSurface.kt": "names the system surface on screen when an instrumented test fails; it declares no test",
+    "android/app/src/androidTest/kotlin/<package>/JsAnswer.kt": "the bound every JavaScript answer is read within; it declares no test"
+  },
+  "unpaired": {
+    "android/app/src/androidTest/kotlin/<package>/VideoControlsTest.kt#emptyFailureCaptureContract": "a self-test of this test's own failure capture (issue 443): it proves the evidence a failed run keeps, not a behaviour of the app",
+    "android/app/src/androidTest/kotlin/<package>/VideoControlsTest.kt#emptyFailureCaptureSurvivesDiagnosticError": "a self-test of this test's own failure capture (issue 443): the capture is kept even when its diagnosis fails, which is evidence, not a behaviour of the app"
+  },
+  "behaviours": {
+    "about": {
+      "what": "About on its own sheet above Settings, with Check for updates answered as the app notice",
+      "defines": [
+        "core/test/about-fixture.js"
+      ],
+      "desktop": [
+        {
+          "kind": "equivalent",
+          "smoke": "about",
+          "substitutes": "the desktop smoke walks About over the real server, its Check for updates answered by the desktop update lane, instead of a synthetic release feed served through a phone bridge"
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "ios/CuateUITests/AboutPageTests.swift",
+          "test": [
+            "testLightAbout",
+            "testDarkAbout"
+          ],
+          "loads": [
+            "core/test/about-fixture.js"
+          ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/androidTest/kotlin/<package>/AboutPageTest.kt",
+          "test": [
+            "lightAbout",
+            "darkAbout"
+          ],
+          "loads": [
+            "core/test/about-fixture.js"
+          ]
+        }
+      ]
+    },
+    "app-icons": {
+      "what": "every icon the spec offers is a choice the shell can apply, and choosing one applies that one",
+      "defines": [
+        "core/spec/app-icons.json"
+      ],
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "desktop/test/icon-images.test.js",
+          "test": [
+            "a fixed palette chosen in Settings draws every image whatever the theme and the scheme the page reports (issue 167)"
+          ],
+          "loads": [
+            "core/spec/app-icons.json"
+          ]
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "ios/CuateTests/AppIconTests.swift",
+          "test": [
+            "testEveryFixedChoiceShipsAsAnAlternateIcon",
+            "testAnIdAsksForItsOwnIcon",
+            "testChoosingAnIconAsksIOSForTheSetAndReportsWhatItSettledOn"
+          ],
+          "loads": [
+            "core/spec/app-icons.json"
+          ],
+          "through": {
+            "file": "ios/Cuate/HostBridge.swift",
+            "symbol": "AppIcons"
+          }
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/androidTest/kotlin/<package>/AppIconTest.kt",
+          "test": [
+            "choosingAnIconMakesItsAliasTheOneLauncherEntry"
+          ],
+          "loads": [
+            "core/spec/app-icons.json"
+          ]
+        }
+      ]
+    },
+    "app-info": {
+      "what": "app.info answers this build's channel and build number, so About never says Unknown",
+      "defines": [
+        "core/spec/host-bridge.json"
+      ],
+      "desktop": [],
+      "ios": [
+        {
+          "kind": "equivalent",
+          "file": "ios/CuateTests/NamingTests.swift",
+          "test": [
+            "testTheChannelFollowsTheVersionAndTheBuildIsTheBundleVersion"
+          ],
+          "substitutes": "reads BuildIdentity, the channel and build the iOS bridge's app.info answers from, rather than calling app.info through the bridge"
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/androidTest/kotlin/<package>/ShellParityTest.kt",
+          "test": [
+            "appInfoReportsTheChannelAndTheBuildNumber"
+          ],
+          "loads": [
+            "core/spec/host-bridge.json"
+          ],
+          "through": {
+            "file": "android/app/src/main/kotlin/<package>/HostBridge.kt",
+            "symbol": "HostBridge"
+          }
+        }
+      ]
+    },
+    "audio": {
+      "what": "a recording plays in its own message, and a voice note in its own player",
+      "defines": [
+        "core/test/audio-fixture.js"
+      ],
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "desktop/scripts/prove-audio.mjs",
+          "loads": [
+            "core/test/audio-fixture.js"
+          ]
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "ios/CuateUITests/AudioPlaybackTests.swift",
+          "test": [
+            "testARecordingPlaysInItsMessage"
+          ],
+          "loads": [
+            "core/test/audio-fixture.js"
+          ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/androidTest/kotlin/<package>/AudioPlaybackTest.kt",
+          "test": [
+            "aRecordingPlaysInItsMessage"
+          ],
+          "loads": [
+            "core/test/audio-fixture.js"
+          ]
+        }
+      ]
+    },
+    "background": {
+      "what": "a conversation background a participant set draws behind the messages, and the change is a line naming who made it",
+      "defines": [
+        "core/test/background-fixture.js"
+      ],
+      "desktop": [],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "ios/CuateUITests/BackgroundTests.swift",
+          "test": [
+            "testBackgroundIsTheBackdropAndTheChangeIsALine"
+          ],
+          "loads": [
+            "core/test/background-fixture.js"
+          ]
+        }
+      ],
+      "android": []
+    },
+    "bubble-colours": {
+      "what": "the other person's bubble wears the theme accent and ours the quiet tint, each with its text at 4.5:1",
+      "defines": [
+        "core/test/bubble-colours-fixture.js"
+      ],
+      "desktop": [
+        {
+          "kind": "equivalent",
+          "smoke": "choiceContrast",
+          "substitutes": "the desktop smoke measures both bubbles in light and dark of the default palette and an imported theme on its own conversation, instead of the fixture's themes and schemes"
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "ios/CuateUITests/BubbleColoursTests.swift",
+          "test": [
+            "testReceivedBubbleWearsTheAccent"
+          ],
+          "loads": [
+            "core/test/bubble-colours-fixture.js"
+          ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/androidTest/kotlin/<package>/BubbleColoursTest.kt",
+          "test": [
+            "receivedBubbleWearsTheAccent"
+          ],
+          "loads": [
+            "core/test/bubble-colours-fixture.js"
+          ]
+        }
+      ]
+    },
+    "contacts": {
+      "what": "Edit contact is drawn on a one-to-one chat and opens the system's own contact card",
+      "defines": [
+        "core/test/contacts-fixture.js"
+      ],
+      "desktop": [
+        {
+          "kind": "equivalent",
+          "smoke": "contacts",
+          "substitutes": "the desktop reaches the Mac's Contacts only where it runs on the Mac, so the smoke holds the Edit contact control to the shell's own editor answer and the people a group lists, rather than a system card opened on every desktop"
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "ios/CuateUITests/ContactEditorTests.swift",
+          "test": [
+            "testEditContactOpensTheSystemCard"
+          ],
+          "loads": [
+            "core/test/contacts-fixture.js"
+          ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/androidTest/kotlin/<package>/ContactEditorTest.kt",
+          "test": [
+            "editContactOpensTheContactsApp"
+          ],
+          "loads": [
+            "core/test/contacts-fixture.js"
+          ]
+        }
+      ]
+    },
+    "edit-history": {
+      "what": "Edited under a message with history shows the words it replaced, and folds them away again",
+      "defines": [
+        "core/test/edit-history-fixture.js"
+      ],
+      "desktop": [
+        {
+          "kind": "equivalent",
+          "smoke": "editHistory",
+          "substitutes": "the desktop smoke's own synthetic conversation, served by the real server over the fake engine, in place of the page fixture's stand-in records"
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "ios/CuateUITests/EditHistoryTests.swift",
+          "test": [
+            "testEditedShowsWhatTheMessageSaidBefore"
+          ],
+          "loads": [
+            "core/test/edit-history-fixture.js"
+          ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/androidTest/kotlin/<package>/EditHistoryTest.kt",
+          "test": [
+            "editedShowsWhatTheMessageSaidBefore"
+          ],
+          "loads": [
+            "core/test/edit-history-fixture.js"
+          ]
+        }
+      ]
+    },
+    "engine-bundle": {
+      "what": "the one engine bundle is shipped and defines its global, so a shell runs core with no page on screen",
+      "defines": [
+        "core/build/engine.js"
+      ],
+      "desktop": [
+        {
+          "kind": "equivalent",
+          "file": "core/test/engine-bundle.test.js",
+          "test": [
+            "the bundle defines the engine global and carries every name the entry exports"
+          ],
+          "substitutes": "the desktop runs the core modules themselves in its page and main process, so its proof is that the bundle the phones ship carries every name the entry exports",
+          "runs": "core/app/engine.js"
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "ios/CuateTests/NamingTests.swift",
+          "test": [
+            "testTheEngineBundleIsBundledAndDefinesItsGlobal"
+          ],
+          "loads": [
+            "core/build/engine.js"
+          ],
+          "through": {
+            "file": "ios/Cuate/Engine.swift",
+            "symbol": "Engine"
+          }
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/androidTest/kotlin/<package>/ShellParityTest.kt",
+          "test": [
+            "theEngineBundleIsBundledAndDefinesItsGlobal"
+          ],
+          "loads": [
+            "core/build/engine.js"
+          ],
+          "through": {
+            "file": "android/app/src/main/kotlin/<package>/Engine.kt",
+            "symbol": "Engine"
+          }
+        }
+      ]
+    },
+    "engine-cases": {
+      "what": "the shared engine answers every golden case the same way on every client",
+      "defines": [
+        "core/fixtures/engine-cases.json"
+      ],
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "core/test/fixtures.test.js",
+          "test": [
+            "every fixture case answers through the source modules"
+          ],
+          "loads": [
+            "core/fixtures/engine-cases.json"
+          ],
+          "runs": "core/app/engine.js"
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "ios/CuateTests/EngineFixturesTests.swift",
+          "test": [
+            "testTheEngineAnswersEveryFixtureCase"
+          ],
+          "loads": [
+            "core/fixtures/engine-cases.json"
+          ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/androidTest/kotlin/<package>/EngineFixturesTest.kt",
+          "test": [
+            "theEmbeddedEngineAnswersEveryFixtureCase"
+          ],
+          "loads": [
+            "core/fixtures/engine-cases.json"
+          ]
+        }
+      ]
+    },
+    "group-members": {
+      "what": "a person added to a group, removed or leaving is a quiet line naming who did it and whom",
+      "defines": [
+        "core/test/group-members-fixture.js"
+      ],
+      "desktop": [
+        {
+          "kind": "equivalent",
+          "smoke": "groupMembers",
+          "substitutes": "the desktop smoke's own synthetic conversation, served by the real server over the fake engine, in place of the page fixture's stand-in records"
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "ios/CuateUITests/GroupMembersTests.swift",
+          "test": [
+            "testEveryChangeIsALineNamingWhoAndWhom"
+          ],
+          "loads": [
+            "core/test/group-members-fixture.js"
+          ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/androidTest/kotlin/<package>/GroupMembersTest.kt",
+          "test": [
+            "everyChangeIsALineNamingWhoAndWhom"
+          ],
+          "loads": [
+            "core/test/group-members-fixture.js"
+          ]
+        }
+      ]
+    },
+    "group-rename": {
+      "what": "a group renamed is a quiet line naming who did it and the name",
+      "defines": [
+        "core/test/group-rename-fixture.js"
+      ],
+      "desktop": [
+        {
+          "kind": "equivalent",
+          "smoke": "groupRename",
+          "substitutes": "the desktop smoke's own synthetic conversation, served by the real server over the fake engine, in place of the page fixture's stand-in records"
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "ios/CuateUITests/GroupRenameTests.swift",
+          "test": [
+            "testAGroupRenamedIsALineNamingWhoDidIt"
+          ],
+          "loads": [
+            "core/test/group-rename-fixture.js"
+          ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/androidTest/kotlin/<package>/GroupRenameTest.kt",
+          "test": [
+            "aGroupRenamedIsALineNamingWhoDidIt"
+          ],
+          "loads": [
+            "core/test/group-rename-fixture.js"
+          ]
+        }
+      ]
+    },
+    "history-scroll": {
+      "what": "the history loads the next page ahead of the reader both ways, and a live arrival never shows the old-engine banner",
+      "defines": [
+        "core/test/history-scroll-fixture.js"
+      ],
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "desktop/scripts/prove-history-window.mjs",
+          "loads": [
+            "core/test/history-scroll-fixture.js"
+          ]
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "ios/CuateUITests/HistoryScrollTests.swift",
+          "test": [
+            "testHistoryLoadsAheadBothWays"
+          ],
+          "loads": [
+            "core/test/history-scroll-fixture.js"
+          ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/androidTest/kotlin/<package>/HistoryScrollTest.kt",
+          "test": [
+            "historyLoadsAheadBothWays"
+          ],
+          "loads": [
+            "core/test/history-scroll-fixture.js"
+          ]
+        }
+      ]
+    },
+    "host-bridge": {
+      "what": "every shell answers exactly the bridge commands the spec declares",
+      "defines": [
+        "core/spec/host-bridge.json"
+      ],
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "desktop/test/bridge.test.js",
+          "test": [
+            "the desktop shell implements exactly the declared bridge commands"
+          ],
+          "loads": [
+            "core/spec/host-bridge.json"
+          ]
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "ios/CuateTests/NamingTests.swift",
+          "test": [
+            "testTheBridgeAnswersExactlyTheHostBridgeSpec"
+          ],
+          "loads": [
+            "core/spec/host-bridge.json"
+          ],
+          "through": {
+            "file": "ios/Cuate/HostBridge.swift",
+            "symbol": "HostBridge"
+          }
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/androidTest/kotlin/<package>/ShellParityTest.kt",
+          "test": [
+            "theBridgeAnswersExactlyTheHostBridgeSpec"
+          ],
+          "loads": [
+            "core/spec/host-bridge.json"
+          ],
+          "through": {
+            "file": "android/app/src/main/kotlin/<package>/HostBridge.kt",
+            "symbol": "HostBridge"
+          }
+        }
+      ]
+    },
+    "late-notice": {
+      "what": "a notice pressed before its message reached the server opens the conversation and brings that message into view once it lands",
+      "defines": [
+        "core/test/late-notice-fixture.js"
+      ],
+      "desktop": [],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "ios/CuateUITests/LateNoticeTests.swift",
+          "test": [
+            "testPressedNoticeRevealsALateMessage"
+          ],
+          "loads": [
+            "core/test/late-notice-fixture.js"
+          ]
+        }
+      ],
+      "android": []
+    },
+    "live-photo": {
+      "what": "a Live Photo opens on its still, and a real press on LIVE plays the motion over it and brings the still back",
+      "defines": [
+        "core/test/live-photo-fixture.js"
+      ],
+      "desktop": [],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "ios/CuateUITests/LivePhotoTests.swift",
+          "test": [
+            "testLiveControlPlaysTheMotion"
+          ],
+          "loads": [
+            "core/test/live-photo-fixture.js"
+          ]
+        }
+      ],
+      "android": []
+    },
+    "load-order": {
+      "what": "on-screen media loads before off-screen media, and a fetch flung past does not outlive the fling",
+      "defines": [
+        "core/test/load-order-fixture.js"
+      ],
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "desktop/scripts/prove-load-order.mjs",
+          "loads": [
+            "core/test/load-order-fixture.js"
+          ]
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "ios/CuateUITests/LoadOrderTests.swift",
+          "test": [
+            "testOnScreenMediaLoadsBeforeOffScreenMedia"
+          ],
+          "loads": [
+            "core/test/load-order-fixture.js"
+          ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/androidTest/kotlin/<package>/LoadOrderTest.kt",
+          "test": [
+            "onScreenMediaLoadsBeforeOffScreenMedia"
+          ],
+          "loads": [
+            "core/test/load-order-fixture.js"
+          ]
+        }
+      ]
+    },
+    "mention": {
+      "what": "a mention draws set apart and names the person it stands for",
+      "defines": [
+        "core/test/mention-fixture.js"
+      ],
+      "desktop": [
+        {
+          "kind": "equivalent",
+          "smoke": "mention",
+          "substitutes": "the desktop smoke's own synthetic conversation, served by the real server over the fake engine, in place of the page fixture's stand-in records"
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "ios/CuateUITests/MentionTests.swift",
+          "test": [
+            "testEveryMentionIsSetApartAndNamesItsPerson"
+          ],
+          "loads": [
+            "core/test/mention-fixture.js"
+          ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/androidTest/kotlin/<package>/MentionTest.kt",
+          "test": [
+            "everyMentionIsSetApartAndNamesItsPerson"
+          ],
+          "loads": [
+            "core/test/mention-fixture.js"
+          ]
+        }
+      ]
+    },
+    "message-cache": {
+      "what": "a warm launch draws from the device's store and asks the server only for what changed",
+      "defines": [
+        "core/test/message-cache-fixture.js"
+      ],
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "desktop/scripts/prove-message-cache.mjs",
+          "loads": [
+            "core/test/message-cache-fixture.js"
+          ]
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "ios/CuateUITests/MessageCacheTests.swift",
+          "test": [
+            "testWarmLaunchDrawsFromTheStoreAndAsksOnlyForWhatChanged"
+          ],
+          "loads": [
+            "core/test/message-cache-fixture.js"
+          ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/androidTest/kotlin/<package>/MessageCacheTest.kt",
+          "test": [
+            "warmLaunchDrawsFromTheStoreAndAsksOnlyForWhatChanged"
+          ],
+          "loads": [
+            "core/test/message-cache-fixture.js"
+          ]
+        }
+      ]
+    },
+    "naming": {
+      "what": "the product's names and identifiers come from the one naming spec",
+      "defines": [
+        "core/spec/naming.json"
+      ],
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "desktop/test/release.test.js",
+          "test": [
+            "builder identity and install policy come from the naming spec"
+          ],
+          "loads": [
+            "core/spec/naming.json"
+          ]
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "ios/CuateTests/NamingTests.swift",
+          "test": [
+            "testTheProductNameComesFromTheRepositorySpec",
+            "testTheBundleIdentifierIsTheIosIdFromTheSpec"
+          ],
+          "loads": [
+            "core/spec/naming.json"
+          ],
+          "through": {
+            "file": "ios/Cuate/Naming.swift",
+            "symbol": "Naming"
+          }
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/androidTest/kotlin/<package>/ShellParityTest.kt",
+          "test": [
+            "theProductNameComesFromTheRepositorySpec",
+            "theApplicationIdIsTheAndroidIdFromTheSpec"
+          ],
+          "loads": [
+            "core/spec/naming.json"
+          ],
+          "through": {
+            "file": "android/app/src/main/kotlin/<package>/Naming.kt",
+            "symbol": "Naming"
+          }
+        }
+      ]
+    },
+    "notice-taken-once": {
+      "what": "a pressed message notice is held until the page takes it, and taking it clears it (notify.take)",
+      "defines": [
+        "core/spec/host-bridge.json"
+      ],
+      "desktop": [
+        {
+          "kind": "equivalent",
+          "smoke": "noticeOpens",
+          "substitutes": "the desktop smoke raises a real notice through the desktop bridge, presses it the way the system does, and asks notify.take again, instead of handing the bridge a pressed intent"
+        }
+      ],
+      "ios": [],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/androidTest/kotlin/<package>/ShellParityTest.kt",
+          "test": [
+            "aPressedNoticeIsTakenOnce"
+          ],
+          "loads": [
+            "core/spec/host-bridge.json"
+          ],
+          "through": {
+            "file": "android/app/src/main/kotlin/<package>/HostBridge.kt",
+            "symbol": "HostBridge"
+          }
+        }
+      ]
+    },
+    "reaction-choices": {
+      "what": "React offers what the conversation carries, and a reaction that arrives as text folds onto its message",
+      "defines": [
+        "core/test/reaction-choices-fixture.js"
+      ],
+      "desktop": [
+        {
+          "kind": "equal",
+          "smoke": "reactionChoices",
+          "loads": [
+            "core/test/reaction-choices-fixture.js"
+          ]
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "ios/CuateUITests/ReactionChoicesTests.swift",
+          "test": [
+            "testReactOffersWhatTheConversationCarriesAndTextReactionsFold"
+          ],
+          "loads": [
+            "core/test/reaction-choices-fixture.js"
+          ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/androidTest/kotlin/<package>/ReactionChoicesTest.kt",
+          "test": [
+            "reactOffersWhatTheConversationCarriesAndTextReactionsFold"
+          ],
+          "loads": [
+            "core/test/reaction-choices-fixture.js"
+          ]
+        }
+      ]
+    },
+    "releases": {
+      "what": "a phone learns of a newer build from the repository's public feed, at the addresses the spec names",
+      "defines": [
+        "core/spec/releases.json"
+      ],
+      "desktop": [
+        {
+          "kind": "equivalent",
+          "file": "desktop/test/release.test.js",
+          "test": [
+            "builder identity and install policy come from the naming spec"
+          ],
+          "substitutes": "the desktop learns of a newer build through its updater's GitHub feed, configured from the naming spec's repository, in place of the releases spec the phones read"
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "ios/CuateTests/NamingTests.swift",
+          "test": [
+            "testTheReleaseFeedIsTheRepositorysPublicFeed",
+            "testTheFeedIsReadThroughTheFetchItIsGiven"
+          ],
+          "loads": [
+            "core/spec/releases.json"
+          ],
+          "through": {
+            "file": "ios/Cuate/Releases.swift",
+            "symbol": "Releases"
+          }
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/ApkVerifyTest.kt",
+          "test": [
+            "theReleaseAddressesAreTheSpecsTemplatesFilledIn"
+          ],
+          "loads": [
+            "core/spec/releases.json"
+          ]
+        }
+      ]
+    },
+    "rotation": {
+      "what": "turning the device keeps the reader's place in the conversation and the list, in light and dark",
+      "defines": [
+        "core/test/rotation-fixture.js"
+      ],
+      "desktop": [
+        {
+          "kind": "equivalent",
+          "smoke": "resizeKeeps",
+          "substitutes": "a desktop window does not rotate, so the smoke resizes it through four shapes and two text sizes and holds the conversation, the list and the composer to the same place, the outcome a rotation is held to"
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "ios/CuateUITests/RotationTests.swift",
+          "test": [
+            "testLightConversation",
+            "testDarkConversation"
+          ],
+          "loads": [
+            "core/test/rotation-fixture.js"
+          ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/androidTest/kotlin/<package>/RotationTest.kt",
+          "test": [
+            "lightConversation",
+            "darkConversation"
+          ],
+          "loads": [
+            "core/test/rotation-fixture.js"
+          ]
+        }
+      ]
+    },
+    "send-effects": {
+      "what": "a message sent with an effect is named under it, plays where it belongs as it arrives, and never from the history",
+      "defines": [
+        "core/test/send-effects-fixture.js"
+      ],
+      "desktop": [
+        {
+          "kind": "equivalent",
+          "smoke": "sendEffects",
+          "substitutes": "the desktop smoke's own synthetic conversation, served by the real server over the fake engine, in place of the page fixture's stand-in records"
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "ios/CuateUITests/SendEffectsTests.swift",
+          "test": [
+            "testEveryEffectPlaysWhereItBelongsAndIsNamed"
+          ],
+          "loads": [
+            "core/test/send-effects-fixture.js"
+          ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/androidTest/kotlin/<package>/SendEffectsTest.kt",
+          "test": [
+            "everyEffectPlaysWhereItBelongsAndIsNamed"
+          ],
+          "loads": [
+            "core/test/send-effects-fixture.js"
+          ]
+        }
+      ]
+    },
+    "settings": {
+      "what": "Settings draws one tab per section, every setting reached from one and drawn inside the screen",
+      "defines": [
+        "core/test/settings-fixture.js"
+      ],
+      "desktop": [
+        {
+          "kind": "equivalent",
+          "smoke": "settings",
+          "substitutes": "the desktop smoke reads, switches and writes the settings over the real server and walks every tab at a desktop and a phone width, instead of the fixture's synthetic records in a phone shell"
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "ios/CuateUITests/SettingsPageTests.swift",
+          "test": [
+            "testLightSettings",
+            "testDarkSettings"
+          ],
+          "loads": [
+            "core/test/settings-fixture.js"
+          ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/androidTest/kotlin/<package>/SettingsPageTest.kt",
+          "test": [
+            "lightSettings",
+            "darkSettings"
+          ],
+          "loads": [
+            "core/test/settings-fixture.js"
+          ]
+        }
+      ]
+    },
+    "storage-limits": {
+      "what": "secure storage refuses a malformed key and an oversized value",
+      "defines": [
+        "core/spec/host-bridge.json"
+      ],
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "desktop/test/bridge.test.js",
+          "test": [
+            "secure storage encrypts at rest and refuses bad keys and values"
+          ],
+          "loads": [
+            "core/spec/host-bridge.json"
+          ]
+        }
+      ],
+      "ios": [],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/androidTest/kotlin/<package>/ShellParityTest.kt",
+          "test": [
+            "storageRefusesBadKeysAndOversizedValues"
+          ],
+          "loads": [
+            "core/spec/host-bridge.json"
+          ],
+          "through": {
+            "file": "android/app/src/main/kotlin/<package>/HostBridge.kt",
+            "symbol": "HostBridge"
+          }
+        }
+      ]
+    },
+    "system-bars": {
+      "what": "the system bars around the page take the page's scheme and surface, at launch and when it changes",
+      "defines": [
+        "core/test/system-bars-fixture.js"
+      ],
+      "desktop": [
+        {
+          "kind": "equivalent",
+          "file": "desktop/scripts/prove-window-chrome.mjs",
+          "substitutes": "a desktop window has no status or navigation bar, so the proof holds the window chrome each platform draws to the page: nothing drawn over the page but the platform's own controls, placed where the platform asks"
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "ios/CuateUITests/SystemBarsTests.swift",
+          "test": [
+            "testLightThenDarkAtRuntime",
+            "testDarkThenLightAtRuntime"
+          ],
+          "loads": [
+            "core/test/system-bars-fixture.js"
+          ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/androidTest/kotlin/<package>/SystemBarsTest.kt",
+          "test": [
+            "lightThenDarkAtRuntime",
+            "darkThenLightAtRuntime"
+          ],
+          "loads": [
+            "core/test/system-bars-fixture.js"
+          ]
+        }
+      ]
+    },
+    "text-effects": {
+      "what": "a text effect plays over the stretch it was laid on and settles back to the words as sent",
+      "defines": [
+        "core/test/text-effects-fixture.js"
+      ],
+      "desktop": [
+        {
+          "kind": "equivalent",
+          "smoke": "textEffects",
+          "substitutes": "the desktop smoke's own synthetic conversation, served by the real server over the fake engine, in place of the page fixture's stand-in records"
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "ios/CuateUITests/TextEffectsTests.swift",
+          "test": [
+            "testEveryTextEffectPlaysOverItsStretch"
+          ],
+          "loads": [
+            "core/test/text-effects-fixture.js"
+          ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/androidTest/kotlin/<package>/TextEffectsTest.kt",
+          "test": [
+            "everyTextEffectPlaysOverItsStretch"
+          ],
+          "loads": [
+            "core/test/text-effects-fixture.js"
+          ]
+        }
+      ]
+    },
+    "text-format": {
+      "what": "bold, underlined and italic stretches each draw with their own style",
+      "defines": [
+        "core/test/text-format-fixture.js"
+      ],
+      "desktop": [
+        {
+          "kind": "equivalent",
+          "smoke": "textFormat",
+          "substitutes": "the desktop smoke's own synthetic conversation, served by the real server over the fake engine, in place of the page fixture's stand-in records"
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "ios/CuateUITests/TextFormatTests.swift",
+          "test": [
+            "testEveryStyleDrawsOnItsStretch"
+          ],
+          "loads": [
+            "core/test/text-format-fixture.js"
+          ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/androidTest/kotlin/<package>/TextFormatTest.kt",
+          "test": [
+            "everyStyleDrawsOnItsStretch"
+          ],
+          "loads": [
+            "core/test/text-format-fixture.js"
+          ]
+        }
+      ]
+    },
+    "themes": {
+      "what": "an imported theme turns into the token set it names, light and dark",
+      "defines": [
+        "core/fixtures/themes"
+      ],
+      "all": [
+        {
+          "kind": "equal",
+          "file": "core/test/theme-settings.test.js",
+          "test": [
+            "a tweakcn fixture imports into a card that shows its own light and dark colours (issue 492)"
+          ],
+          "loads": [
+            "core/fixtures/themes"
+          ]
+        }
+      ]
+    },
+    "update-install": {
+      "what": "a newer build found by the check is fetched and installed the way this platform installs, and nothing unverified is installed",
+      "defines": [
+        "core/spec/releases.json"
+      ],
+      "desktop": [
+        {
+          "kind": "equivalent",
+          "file": "desktop/test/updates.test.js",
+          "test": [
+            "an explicit download runs even when automatic downloads are off, and install applies it on quit"
+          ],
+          "substitutes": "the desktop updater downloads and verifies the release and installs it on quit, in place of an APK the shell fetches, checks and hands to the system installer"
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equivalent",
+          "file": "ios/CuateTests/NamingTests.swift",
+          "test": [
+            "testTestFlightOpensTheAppFirstAndFallsBackToItsStorePage"
+          ],
+          "substitutes": "an iPhone build is installed by TestFlight, so the shell opens TestFlight at the address the releases spec names, in place of downloading and installing a build itself"
+        }
+      ],
+      "android": [
+        {
+          "kind": "equivalent",
+          "file": "android/app/src/androidTest/kotlin/<package>/AboutPageTest.kt",
+          "test": [
+            "downloadVerifyAndAskToInstall"
+          ],
+          "substitutes": "the Android shell fetches the release APK, checks its size, digest and signer against the release, and asks before the system installer, driven from About through the about fixture"
+        }
+      ]
+    },
+    "update-refusal": {
+      "what": "the release feed answers later through the bridge, and a download of anything but a release is refused",
+      "defines": [
+        "core/spec/host-bridge.json"
+      ],
+      "desktop": [
+        {
+          "kind": "equivalent",
+          "file": "desktop/test/updates.test.js",
+          "test": [
+            "a build that cannot install refuses the download and the install",
+            "nothing is installed unverified: a mismatched checksum refuses"
+          ],
+          "substitutes": "the desktop downloads through its own updater, which fetches only what the feed names and verifies it, so its proof is that an unverified or uninstallable download is refused"
+        }
+      ],
+      "ios": [],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/androidTest/kotlin/<package>/ShellParityTest.kt",
+          "test": [
+            "theReleaseFeedAnswersLaterAndADownloadOfANonReleaseIsRefused"
+          ],
+          "loads": [
+            "core/spec/host-bridge.json"
+          ],
+          "through": {
+            "file": "android/app/src/main/kotlin/<package>/HostBridge.kt",
+            "symbol": "HostBridge"
+          }
+        }
+      ]
+    },
+    "video-controls": {
+      "what": "a video in the media viewer keeps every player control and every one of ours hittable and clear of each other, portrait and landscape",
+      "defines": [
+        "core/test/video-controls-fixture.js"
+      ],
+      "desktop": [],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "ios/CuateUITests/VideoControlsTests.swift",
+          "test": [
+            "testPortraitVideoKeepsEveryControlClear",
+            "testLandscapeVideoKeepsEveryControlClear"
+          ],
+          "loads": [
+            "core/test/video-controls-fixture.js"
+          ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/androidTest/kotlin/<package>/VideoControlsTest.kt",
+          "test": [
+            "portraitVideoKeepsEveryControlClear",
+            "landscapeVideoKeepsEveryControlClear"
+          ],
+          "loads": [
+            "core/test/video-controls-fixture.js"
+          ]
+        }
+      ]
+    },
+    "video-tile": {
+      "what": "a video tile shows a picture, with the server's poster or without one",
+      "defines": [
+        "core/test/video-tile-fixture.js"
+      ],
+      "desktop": [],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "ios/CuateUITests/VideoTileTests.swift",
+          "test": [
+            "testVideoTilesShowAPicture"
+          ],
+          "loads": [
+            "core/test/video-tile-fixture.js"
+          ]
+        }
+      ],
+      "android": []
+    }
+  },
+  "gaps": [
+    {
+      "behaviour": "background",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "the conversation background is proven in the iOS shell only: no instrumented test runs background-fixture.js in the Android web view and reads the colour the screen shows"
+    },
+    {
+      "behaviour": "late-notice",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "the late notice is proven in the iOS shell only: no instrumented test raises a notice for a message the server does not hold yet and presses it from the shade"
+    },
+    {
+      "behaviour": "live-photo",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "the Live Photo press is proven in the iOS shell only: no instrumented test presses LIVE in the Android web view and reads the motion play"
+    },
+    {
+      "behaviour": "video-tile",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "the video tile picture is proven in the iOS shell only: no instrumented test reads the tiles' own pixels in the Android web view"
+    },
+    {
+      "behaviour": "background",
+      "platform": "desktop",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "no desktop proof draws a conversation background: the smoke never sets one, and no Electron harness runs background-fixture.js"
+    },
+    {
+      "behaviour": "late-notice",
+      "platform": "desktop",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "the smoke presses a notice for a message the page already holds (noticeOpens), never one whose message lands after the press"
+    },
+    {
+      "behaviour": "live-photo",
+      "platform": "desktop",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "no desktop proof presses LIVE: the history proof serves the clip for its video items but never plays a Live Photo"
+    },
+    {
+      "behaviour": "video-tile",
+      "platform": "desktop",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "no desktop proof reads a video tile's pixels with and without a poster"
+    },
+    {
+      "behaviour": "video-controls",
+      "platform": "desktop",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "no desktop proof opens a video in the media viewer and holds its controls clear of each other"
+    },
+    {
+      "behaviour": "notice-taken-once",
+      "platform": "ios",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "the iOS bridge's notify.take is not called by any test: NamingTests holds the command set only"
+    },
+    {
+      "behaviour": "update-refusal",
+      "platform": "ios",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "no iOS test calls updates.releases or updates.download through the bridge"
+    },
+    {
+      "behaviour": "storage-limits",
+      "platform": "ios",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "no iOS test calls storage.set with a malformed key or an oversized value"
+    },
+    {
+      "behaviour": "app-info",
+      "platform": "desktop",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "no desktop test calls app.info and reads the channel and build it answers"
+    }
+  ],
+  "ruleGaps": [
+    {
+      "rule": "Copy is a real button",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "adopted, not yet built (#190): no test can hold a control that is not drawn yet"
+    },
+    {
+      "rule": "Read state is the engine's, never a client's idea",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "the rule names its sources and no test, though the read-sync and read-status tests touch it"
+    },
+    {
+      "rule": "Chat message notifications keep their native route",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "the rule names its sources and no test, though the notice tests touch it"
+    },
+    {
+      "rule": "What a launch draws besides messages is kept on the device too, and drawn before the server answers.",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "the rule names its sources and no test, though the picture cache tests touch it"
+    },
+    {
+      "rule": "The household engine is our fork's build of imsg, deployed by configuration, never by replacing the Homebrew engine.",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "a deployment rule with no test or review named"
+    },
+    {
+      "rule": "Every message we send in the theme's accent bubble, the other person's in a quiet chart-2 tint",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
+    },
+    {
+      "rule": "A window bar of our own, with the controls and a title",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
+    },
+    {
+      "rule": "A full-width update banner",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
+    },
+    {
+      "rule": "About as a separate page reached from a link",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
+    },
+    {
+      "rule": "A smiling chat bubble in a fixed teal as the app and tray icon",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
+    },
+    {
+      "rule": "A document is saved, never opened",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
+    },
+    {
+      "rule": "A recording opens in the media viewer's bare player",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
+    },
+    {
+      "rule": "A density control",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
+    },
+    {
+      "rule": "Text size as a point size from 11 to 20",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
+    },
+    {
+      "rule": "The sort as a select, then a filled pill with four orders",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
+    },
+    {
+      "rule": "A pencil Edit button with a pill, a New group field and an Add group button",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
+    },
+    {
+      "rule": "Theme import by paste only",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
+    },
+    {
+      "rule": "A quote banner above the composer repeating the message answered, and replies quoting their parent",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
+    },
+    {
+      "rule": "A reply icon with a dashed tick on every reply, a thread in a card, and a \"Replying in thread\" row above the composer",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
+    },
+    {
+      "rule": "A curved line on every reply from the other side, running up toward the thread's ghost",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
+    },
+    {
+      "rule": "A ghost of the original above the run of replies, with the reply count under it, and a line between the two bubbles where a thread changes hands",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
+    },
+    {
+      "rule": "The thread view's close control in the contact header, in place of the way back",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
+    },
+    {
+      "rule": "Hover action buttons beside a bubble, a fixed row of six tapbacks and a second emoji picker",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
+    },
+    {
+      "rule": "Reactions on a coloured pill under the bubble",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
+    },
+    {
+      "rule": "Each panel closing its own way",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
+    },
+    {
+      "rule": "Status bar drawn over the page on Android 15 and a white strip on iOS dark",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
+    },
+    {
+      "rule": "The image viewer's X placed just below the contact header's drag strip",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
+    },
+    {
+      "rule": "A plugin payload's link card as a fixed wide box, its long URL wrapping mid-token",
+      "issue": "https://github.com/azuretek/cuate/issues/544",
+      "why": "superseded: nothing names the test that holds the decision that replaced it, so the old behaviour could return unseen"
+    }
+  ]
+}

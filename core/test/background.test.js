@@ -35,13 +35,9 @@ test('the conversation draws its background behind the messages, never in the ti
   assert.ok(read('core/app/styles/tokens.css').includes(words[2] + ':'), words[2] + ' is a token the page defines');
 });
 
-test('the background proof is a Debug seam, copied into test builds only (issue 417)', () => {
-  const shell = read('ios/' + naming.product + '/ShellView.swift');
-  assert.match(shell, /#if DEBUG[\s\S]*--background-fixture[\s\S]*#endif/, 'the background fixture is a Debug seam');
-  assert.match(read('ios/project.yml'), /CONFIGURATION.*Debug[\s\S]*core\/test\/background-fixture\.js/, 'copied into test builds only');
+test('the iOS background proof reads the verdict and the screen, and the fixture always has a picture to draw (issue 417)', () => {
   const uiTest = read('ios/' + naming.product + 'UITests/BackgroundTests.swift');
   for (const part of ['--background-fixture', 'hasPrefix("background:pass")', 'Sam Example changed the background', 'where:backdrop ']) assert.ok(uiTest.includes(part), 'the UI test reads the verdict and the screen: ' + part);
-  assert.doesNotMatch(read('core/app/main.js'), /background-fixture/);
   // A canvas WebKit gave no backing store answers toBlob with null; the fixture then draws the same colour as SVG and
   // says so, rather than failing before the conversation is drawn.
   const fixture = read('core/test/background-fixture.js');

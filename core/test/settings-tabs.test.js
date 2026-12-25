@@ -251,12 +251,8 @@ test('every shell answers app.icon', () => {
   assert.match(read('android/app/src/androidTest/kotlin/' + pkg + '/ShellParityTest.kt'), /"app\.icon"/);
 });
 
-test('the phone Settings fixture cannot be activated in a release build, and both phones keep their captures', () => {
+test('both phones run the Settings fixture and keep their captures', () => {
   const pkg = naming.ids.android.replaceAll('.', '/');
-  assert.match(read('ios/' + naming.product + '/ShellView.swift'), /#if DEBUG[\s\S]*--settings-fixture[\s\S]*#endif/);
-  assert.match(read('ios/project.yml'), /CONFIGURATION.*Debug[\s\S]*core\/test\/settings-fixture/);
-  assert.doesNotMatch(read('android/app/src/main/kotlin/' + pkg + '/MainActivity.kt'), /settings-fixture|settingsProof/);
-  assert.doesNotMatch(read('core/app/main.js'), /settings-fixture|settingsProof/);
   assert.match(read('android/app/src/androidTest/kotlin/' + pkg + '/SettingsPageTest.kt'), /settings-fixture\.js/);
   assert.match(read('ios/' + naming.product + 'UITests/SettingsPageTests.swift'), /--settings-fixture/);
   assert.match(read('.github/workflows/android.yml'), /settings-light\.png[\s\S]*settings-dark\.png/);

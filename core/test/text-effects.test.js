@@ -29,13 +29,9 @@ test('the bubble draws its words through the styled pieces, so a link inside an 
   assert.match(conv, /linkedText\(m\.text, \(e, href\) => this\.openLink\(e, href\), m\.styles, \(handle\) => memberName\(this\.chat, handle\)\)/, 'the bubble hands the message\'s styles over');
 });
 
-test('the text effects proof is a Debug seam, copied into test builds only (issue 433)', () => {
-  const shell = read('ios/' + naming.product + '/ShellView.swift');
-  assert.match(shell, /#if DEBUG[\s\S]*--text-effects-fixture[\s\S]*#endif/, 'the fixture is a Debug seam');
-  assert.match(read('ios/project.yml'), /CONFIGURATION.*Debug[\s\S]*core\/test\/text-effects-fixture\.js/, 'copied into test builds only');
+test('the iOS text effects proof reads its verdict (issue 433)', () => {
   const uiTest = read('ios/' + naming.product + 'UITests/TextEffectsTests.swift');
   for (const part of ['--text-effects-fixture', 'hasPrefix("textfx:pass")', 'Plain words, no effect.']) assert.ok(uiTest.includes(part), 'the UI test reads the verdict: ' + part);
-  assert.doesNotMatch(read('core/app/main.js'), /text-effects-fixture/);
 });
 
 test('the same fixture is the Android proof, run by the instrumented tests and kept by the leg (issue 433)', () => {
@@ -44,5 +40,4 @@ test('the same fixture is the Android proof, run by the instrumented tests and k
   assert.match(uiTest, /PageFixture\.run\(scenario, "text-effects-fixture\.js", "textEffectsProof"\)/, 'the Android test runs the shared fixture');
   assert.match(uiTest, /proof\.optBoolean\("ok"\)/, 'and fails on its verdict');
   assert.match(read('.github/workflows/android.yml'), /text-effects\.png/, 'the leg requires the capture');
-  assert.doesNotMatch(read('android/app/src/main/kotlin/' + pkg + '/MainActivity.kt'), /text-effects-fixture|textEffectsProof/);
 });

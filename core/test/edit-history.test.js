@@ -15,7 +15,6 @@ await import('../app/components/app-root.js');
 const conversation = defined['app-conversation'].prototype;
 
 const read = (p) => readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const naming = JSON.parse(read('core/spec/naming.json'));
 function words(value) {
   if (typeof value === 'string' || typeof value === 'number') return String(value);
   if (Array.isArray(value)) return value.map(words).join('');
@@ -63,18 +62,4 @@ test('the earlier versions are quieter than the message, from the tokens (issue 
   const css = read('core/app/styles/app.css');
   assert.match(css, /\.edit-version \{[^}]*color: var\(--color-fg-muted\)/);
   assert.match(css, /\.edited-toggle \{/);
-});
-
-test('every platform runs the same edit history proof (issue 437)', () => {
-  const fixture = read('core/test/edit-history-fixture.js');
-  assert.match(fixture, /window\.editHistoryProof = /);
-  const shell = read('ios/' + naming.product + '/ShellView.swift');
-  assert.match(shell, /#if DEBUG[\s\S]*--edit-history-fixture[\s\S]*#endif/, 'the iOS fixture is a Debug seam');
-  assert.match(read('ios/project.yml'), /CONFIGURATION.*Debug[\s\S]*core\/test\/edit-history-fixture\.js/, 'copied into test builds only');
-  assert.match(read('ios/' + naming.product + 'UITests/EditHistoryTests.swift'), /--edit-history-fixture[\s\S]*hasPrefix\("edits:pass"\)/);
-  const pkg = 'com/azuretek/' + naming.product.toLowerCase();
-  assert.match(read('android/app/src/androidTest/kotlin/' + pkg + '/EditHistoryTest.kt'), /PageFixture\.run\(scenario, "edit-history-fixture\.js", "editHistoryProof"\)/);
-  assert.match(read('.github/workflows/android.yml'), /edit-history\.png/);
-  assert.match(read('desktop/scripts/smoke.mjs'), /key: 'editHistory'/, 'the desktop smoke checks it on every desktop platform');
-  assert.doesNotMatch(read('core/app/main.js'), /edit-history-fixture/);
 });

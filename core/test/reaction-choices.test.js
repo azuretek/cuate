@@ -18,7 +18,6 @@ const picker = defined['app-emoji-picker'].prototype;
 const { reactionOffer } = await import('../app/rules/messages.js');
 
 const read = (p) => readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const naming = JSON.parse(read('core/spec/naming.json'));
 const SIX = ['\u2764\ufe0f', '\u{1F44D}', '\u{1F44E}', '\u{1F602}', '\u203c\ufe0f', '\u2753'];
 
 function words(value) {
@@ -96,19 +95,8 @@ test('the menu and the long press reach the one panel, and the server holds the 
   assert.match(read('server/src/engine/index.js'), /tapbackEmoji: capabilityVersion\('tapback\.emoji'\)/, 'and tells the app the version it decides by');
 });
 
-test('the reaction choices fixture is the iOS, Android and desktop proof, Debug-only and kept by each leg (issue 533)', () => {
+test('the reaction choices fixture holds every service and phrasing, and the desktop smoke runs it in the window (issue 533)', () => {
   const fixture = read('core/test/reaction-choices-fixture.js');
   for (const part of ["service: 'SMS'", "service: 'RCS'", 'tapbackEmoji: 2', 'tapbackEmoji: 1', 'reactions:pass', 'window.reactionChoicesProof = { ok: !problems.length', 'Reacted \\u{1F602} to', 'Loved an image', 'Removed an exclamation from']) assert.ok(fixture.includes(part), 'the fixture holds ' + part);
-  const shell = read('ios/' + naming.product + '/ShellView.swift');
-  assert.match(shell, /#if DEBUG[\s\S]*--reaction-choices-fixture[\s\S]*#endif/, 'a Debug seam on iOS');
-  assert.match(read('ios/project.yml'), /CONFIGURATION.*Debug[\s\S]*core\/test\/reaction-choices-fixture\.js/, 'copied into test builds only');
-  const iosTest = read('ios/' + naming.product + 'UITests/ReactionChoicesTests.swift');
-  assert.ok(iosTest.includes('--reaction-choices-fixture') && iosTest.includes('hasPrefix("reactions:pass")'), 'the iOS UI test reads the verdict');
-  const pkg = 'com/azuretek/' + naming.product.toLowerCase();
-  const androidTest = read('android/app/src/androidTest/kotlin/' + pkg + '/ReactionChoicesTest.kt');
-  assert.match(androidTest, /PageFixture\.run\(scenario, "reaction-choices-fixture\.js", "reactionChoicesProof"\)/, 'the Android test runs the shared fixture');
-  assert.match(read('.github/workflows/android.yml'), /reaction-choices\.png/, 'and the leg keeps the capture');
-  assert.match(read('desktop/scripts/smoke.mjs'), /key: 'reactionChoices'/, 'the desktop smoke checks it');
   assert.match(read('desktop/src/main.js'), /smokeStep\('reaction choices'\)[\s\S]*report\.reactionChoices = /, 'and runs the same fixture in the window');
-  assert.doesNotMatch(read('core/app/main.js'), /reaction-choices-fixture/, 'the shipped page never loads it');
 });

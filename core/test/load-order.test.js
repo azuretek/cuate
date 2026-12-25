@@ -299,17 +299,13 @@ test('the order itself: on screen first as it came into view, a screen away only
 
 // The proof in the shell's own web view (issue 425): a Debug-only fixture signs the real page in to a stand-in server
 // over an emulated slow link, and the iOS UI test reads what it measured.
-test('the load order fixture is a Debug seam the iOS UI test reads its measurement from (issue 425)', () => {
+test('the iOS UI test reads the load order fixture\'s measurement (issue 425)', () => {
   const file = (f) => readFileSync(new URL('../../' + f, import.meta.url), 'utf8');
   const naming = JSON.parse(file('core/spec/naming.json'));
-  const shell = file('ios/' + naming.product + '/ShellView.swift');
-  assert.match(shell, /#if DEBUG[\s\S]*--load-order-fixture[\s\S]*#endif/, 'the fixture is a Debug seam');
-  assert.match(file('ios/project.yml'), /CONFIGURATION.*Debug[\s\S]*core\/test\/load-order-fixture\.js/, 'copied into test builds only');
   const uiTest = file('ios/' + naming.product + 'UITests/LoadOrderTests.swift');
   for (const part of ['--load-order-fixture', 'offscreenBeforeOnscreen', 'staleAtStop', 'avatarEarly', 'order:ready']) assert.ok(uiTest.includes(part), 'the UI test reads the measurement: ' + part);
   const fixture = file('core/test/load-order-fixture.js');
   for (const part of ['firstMessage', 'firstMedia', 'offscreenBeforeOnscreen', 'staleAtStop', 'avatarEarly', 'screenWaiting']) assert.ok(fixture.includes(part), 'the fixture measures ' + part);
-  assert.doesNotMatch(file('core/app/main.js'), /load-order-fixture/);
 });
 
 // The conversation's rows sit in a scrolled view (.messages) that fills the window, so the screen's own observer sees

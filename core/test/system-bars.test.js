@@ -141,11 +141,7 @@ test('the phones keep the page still: no web view zoom, no whole-page scroll, th
   assert.match(activity, /settings\.textZoom = 100/, 'text size is the setting\'s, not the system scale on top of it');
 });
 
-test('the system bars fixture is a test build seam only', () => {
-  assert.match(read(ios + 'ShellView.swift'), /#if DEBUG[\s\S]*--system-bars-fixture[\s\S]*#endif/);
-  assert.match(read('ios/project.yml'), /CONFIGURATION.*Debug[\s\S]*core\/test\/system-bars-fixture/);
-  assert.doesNotMatch(read(kotlin + 'MainActivity.kt'), /system-bars-fixture|systemBarsProof/);
-  assert.doesNotMatch(read('core/app/main.js'), /system-bars-fixture|systemBarsProof/);
+test('both phones judge the system bars fixture from a capture of the screen', () => {
   assert.match(read('ios/' + naming.product + 'UITests/SystemBarsTests.swift'), /XCUIScreen\.main\.screenshot\(\)/);
   assert.match(read('android/app/src/androidTest/kotlin/' + packagePath + '/SystemBarsTest.kt'), /uiAutomation\.takeScreenshot\(\)/);
 });

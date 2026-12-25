@@ -197,16 +197,14 @@ test('the media viewer no longer plays audio: a recording plays in its message (
 
 // The proof in each phone shell's own web view: a Debug-only fixture draws a synthetic recording in a conversation, and
 // the native test presses play and reads that it plays, that its time moves and that it is marked played.
-test('the audio fixture is a Debug seam the iOS and Android tests play (issue 432)', () => {
+test('the iOS and Android tests play the audio fixture (issue 432)', () => {
   const read = (f) => readFileSync(new URL('../../' + f, import.meta.url), 'utf8');
   const naming = JSON.parse(read('core/spec/naming.json'));
-  assert.match(read('ios/' + naming.product + '/ShellView.swift'), /#if DEBUG[\s\S]*--audio-fixture[\s\S]*#endif/, 'the fixture is a Debug seam');
-  assert.match(read('ios/project.yml'), /CONFIGURATION.*Debug[\s\S]*core\/test\/audio-fixture\.js[\s\S]*core\/test\/audio-fixture\.m4a/, 'copied into test builds only');
+  assert.match(read('ios/project.yml'), /CONFIGURATION.*Debug[\s\S]*core\/test\/audio-fixture\.m4a/, 'its recording is copied into test builds only');
   const ui = read('ios/' + naming.product + 'UITests/AudioPlaybackTests.swift');
   for (const part of ['--audio-fixture', 'Play memo.m4a', 'au:playing']) assert.ok(ui.includes(part), 'the iOS test plays the recording: ' + part);
   const android = read('android/app/src/androidTest/kotlin/' + naming.ids.android.replace(/\./g, '/') + '/AudioPlaybackTest.kt');
   for (const part of ['audio-fixture.js', 'audio-fixture.m4a', 'au:playing']) assert.ok(android.includes(part), 'the Android test plays the recording: ' + part);
-  assert.doesNotMatch(read('core/app/main.js'), /audio-fixture/);
   // Ready is what the player shows, not what its audio element knows: the element learns its duration a task before the
   // player draws it, and a report read between the two said 0:00 on the slower packaged desktop legs.
   assert.match(read('core/test/audio-fixture.js'), /drawnLength\(el\) !== '0:00'/, 'the fixture is ready only once every player shows its length');

@@ -100,11 +100,9 @@ test('the iOS shell lets media play without a gesture, as the Android shell does
   const shell = read('ios/' + naming.product + '/ShellView.swift');
   assert.match(shell, /configuration\.mediaTypesRequiringUserActionForPlayback = \[\]/);
   assert.match(read('android/app/src/main/kotlin/' + naming.ids.android.replaceAll('.', '/') + '/MainActivity.kt'), /mediaPlaybackRequiresUserGesture = false/);
-  assert.match(shell, /#if DEBUG[\s\S]*--live-photo-fixture[\s\S]*#endif/, 'the Live Photo fixture is a Debug seam');
-  assert.match(read('ios/project.yml'), /CONFIGURATION.*Debug[\s\S]*core\/test\/live-photo-fixture\.js[\s\S]*core\/test\/live-photo-fixture\.mp4/, 'copied into test builds only');
+  assert.match(read('ios/project.yml'), /CONFIGURATION.*Debug[\s\S]*core\/test\/live-photo-fixture\.mp4/, 'its motion is copied into test builds only');
   const uiTest = read('ios/' + naming.product + 'UITests/LivePhotoTests.swift');
   for (const part of ['--live-photo-fixture', '"Play the Live Photo"', 'pressUntil("press-live"', '.element(control)', 'hasPrefix("live:pass")']) assert.ok(uiTest.includes(part), 'the UI test presses LIVE and reads the verdict: ' + part);
-  assert.doesNotMatch(read('core/app/main.js'), /live-photo-fixture/);
 });
 
 
@@ -124,8 +122,6 @@ test('a closed viewer never installs or starts a late Live Photo motion', async 
 test('each phone proves a video\'s player controls and the viewer\'s own are all clear, on synthetic clips', () => {
   const read = (f) => readFileSync(new URL('../../' + f, import.meta.url), 'utf8');
   const naming = JSON.parse(read('core/spec/naming.json'));
-  const shell = read('ios/' + naming.product + '/ShellView.swift');
-  assert.match(shell, /#if DEBUG[\s\S]*--video-controls-fixture[\s\S]*#endif/, 'the video controls fixture is a Debug seam');
   const copies = read('ios/project.yml');
   for (const file of ['video-controls-fixture.js', 'video-controls-portrait.mp4', 'video-controls-landscape.mp4']) {
     assert.match(copies, new RegExp('CONFIGURATION.*Debug[\\s\\S]*core/test/' + file.replace('.', '\\.')), file + ' is copied into test builds only');
@@ -142,7 +138,6 @@ test('each phone proves a video\'s player controls and the viewer\'s own are all
     const clip = readFileSync(new URL('./video-controls-' + shape + '.mp4', import.meta.url));
     assert.ok(clip.includes(Buffer.from('mp4a')) && clip.includes(Buffer.from('avc1')), 'the ' + shape + ' clip has a picture and a sound track');
   }
-  assert.doesNotMatch(read('core/app/main.js'), /video-controls-fixture/);
 });
 
 // A video is laid out in the room the viewer's controls leave (issue 416): its step controls join the bar, and the

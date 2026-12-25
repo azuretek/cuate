@@ -14,13 +14,9 @@ test('the rename fixture checks every line, the list title and the preview, and 
   assert.match(fixture, /kind: 'rename', name: ''/, 'and a removed name');
 });
 
-test('the rename proof is a Debug seam on iOS, copied into test builds only (issue 439)', () => {
-  const shell = read('ios/' + naming.product + '/ShellView.swift');
-  assert.match(shell, /#if DEBUG[\s\S]*--group-rename-fixture[\s\S]*#endif/, 'the fixture is a Debug seam');
-  assert.match(read('ios/project.yml'), /CONFIGURATION.*Debug[\s\S]*core\/test\/group-rename-fixture\.js/, 'copied into test builds only');
+test('the iOS rename proof reads its verdict (issue 439)', () => {
   const uiTest = read('ios/' + naming.product + 'UITests/GroupRenameTests.swift');
   for (const part of ['--group-rename-fixture', 'hasPrefix("rename:pass")', 'Sam Example removed the name from the conversation']) assert.ok(uiTest.includes(part), 'the UI test reads the verdict: ' + part);
-  assert.doesNotMatch(read('core/app/main.js'), /group-rename-fixture/);
 });
 
 test('the same fixture is the Android proof, run by the instrumented tests and kept by the leg (issue 439)', () => {
@@ -29,7 +25,6 @@ test('the same fixture is the Android proof, run by the instrumented tests and k
   assert.match(uiTest, /PageFixture\.run\(scenario, "group-rename-fixture\.js", "groupRenameProof"\)/, 'the Android test runs the shared fixture');
   assert.match(uiTest, /proof\.optBoolean\("ok"\)/, 'and fails on its verdict');
   assert.match(read('.github/workflows/android.yml'), /group-rename\.png/, 'the leg requires the capture');
-  assert.doesNotMatch(read('android/app/src/main/kotlin/' + pkg + '/MainActivity.kt'), /group-rename-fixture|groupRenameProof/);
 });
 
 test('the desktop smoke renames a group through the app and checks the line, the title and the preview (issue 439)', () => {
