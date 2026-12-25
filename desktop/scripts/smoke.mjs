@@ -241,4 +241,8 @@ execFileSync(proofElectron, [path.join(root, 'desktop/scripts/prove-history-wind
 // synthetic recording, and its time, elapsed clock, waveform and played mark must move. A recording that does not play
 // fails the desktop smoke too.
 execFileSync(proofElectron, [path.join(root, 'desktop/scripts/prove-audio.mjs')], { timeout: 180000, stdio: 'inherit', env: { ...process.env, AUDIO_PROOF_OUT: path.join(out, 'audio') } });
+// The page fixtures the phones run that the smoke has no check of its own for (issue 544): background, late notice,
+// Live Photo, video tile and video controls, each in this shell's own Chromium behind its real preload and bridge.
+// A fixture that fails here fails the desktop smoke too.
+execFileSync(proofElectron, [path.join(root, 'desktop/scripts/prove-page-fixtures.mjs')], { timeout: 600000, stdio: 'inherit', env: { ...process.env, PAGE_FIXTURES_OUT: path.join(out, 'page-fixtures') } });
 console.log('smoke ok: ' + JSON.stringify(report) + '; ' + verdict.results.length + ' checks measured; captures in ' + out);
