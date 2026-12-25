@@ -250,7 +250,9 @@ app.whenReady().then(async () => {
   writeFileSync(path.join(output, 'page-fixtures.json'), JSON.stringify({ ...report, failures }, null, 2));
   finished = true;
   clearTimeout(bound);
-  rmSync(profile, { recursive: true, force: true });
+  // Windows keeps the profile's files open until the app has exited, so a profile that cannot be removed yet is named
+  // and left; it never stands between the run and its verdict.
+  try { rmSync(profile, { recursive: true, force: true }); } catch (error) { console.log('left the scratch profile at ' + profile + ' (' + error.code + ')'); }
   if (failures.length) { console.error('PAGE FIXTURES PROOF FAILED: ' + failures.join(' | ')); app.exit(1); return; }
   console.log('PAGE FIXTURES PROOF ok');
   app.exit(0);
