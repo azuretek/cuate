@@ -4,7 +4,7 @@ import XCTest
 /// The shell's half of the parity the repository holds every client to: the
 /// values it reads at runtime are the repository's, and the commands the bridge
 /// answers are exactly the ones core/spec/host-bridge.json declares.
-final class NamingTests: XCTestCase {
+final class ShellParityTests: XCTestCase {
     func testTheProductNameComesFromTheRepositorySpec() {
         XCTAssertEqual(Naming.product, "Cuate")
         XCTAssertEqual(Naming.storeName, "Cuate Chat")
@@ -58,5 +58,50 @@ final class NamingTests: XCTestCase {
 
     func testTheEngineBundleIsBundledAndDefinesItsGlobal() {
         XCTAssertTrue(Engine.makeContext() != nil, "build/engine.js must be copied in and define the engine global")
+    }
+
+    /// A bridge the test calls as the page does, its answers kept by call id instead of sent to a page.
+    private func makeBridge() -> (HostBridge, () -> [String: (ok: Bool, value: Any)]) {
+        let bridge = HostBridge(store: KeychainSecureStore(service: "parity.test"), commands: HostBridge.commandNames())
+        var answers: [String: (ok: Bool, value: Any)] = [:]
+        bridge.answered = { id, ok, value in answers[id] = (ok, value) }
+        return (bridge, { answers })
+    }
+
+    // Issue 331: a pressed message notice is held until the page takes it, and taking it clears it.
+    func testAPressedNoticeIsTakenOnce() {
+        let (bridge, answers) = makeBridge()
+        NoticeRouter.shared.hold(["chatId": "7", "messageId": "m-9"])
+        bridge.dispatch(id: "1", name: "notify.take", args: [:])
+        let taken = answers()["1"]
+        XCTAssertEqual(taken?.ok, true)
+        let target = taken?.value as? [String: Any]
+        XCTAssertEqual(target?["chatId"] as? String, "7")
+        XCTAssertEqual(target?["messageId"] as? String, "m-9")
+        bridge.dispatch(id: "2", name: "notify.take", args: [:])
+        XCTAssertTrue(answers()["2"]?.value is NSNull, "a notice is taken once")
+    }
+
+    // Issue 192: the release feed is read off the page and answered later, and a download of anything but a release is
+    // refused. An iPhone installs from TestFlight, so its shell downloads nothing at all.
+    func testTheReleaseFeedAnswersLaterAndADownloadOfANonReleaseIsRefused() {
+        let made = makeBridge()
+        var bridge: HostBridge? = made.0
+        let answers = made.1
+        bridge?.dispatch(id: "1", name: "updates.releases", args: [:])
+        XCTAssertNil(answers()["1"], "the feed is fetched, so its answer comes later rather than in the call")
+        bridge?.dispatch(id: "2", name: "updates.download", args: ["version": "../../etc"])
+        XCTAssertEqual(answers()["2"]?.ok, true)
+        XCTAssertEqual(answers()["2"]?.value as? Bool, false, "nothing is downloaded")
+        // The feed's answer is not waited for: it reaches the network. Letting the bridge go drops it.
+        bridge = nil
+    }
+
+    func testStorageRefusesBadKeysAndOversizedValues() {
+        let (bridge, answers) = makeBridge()
+        bridge.dispatch(id: "1", name: "storage.set", args: ["key": "Bad Key", "value": "x"])
+        bridge.dispatch(id: "2", name: "storage.set", args: ["key": "ok.key", "value": String(repeating: "x", count: 9000)])
+        XCTAssertEqual(answers()["1"]?.value as? Bool, false, "a key is lower-case words joined by dots")
+        XCTAssertEqual(answers()["2"]?.value as? Bool, false, "a value is at most 8192 bytes")
     }
 }

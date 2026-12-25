@@ -247,7 +247,7 @@ test('every shell answers app.icon', () => {
   const pkg = naming.ids.android.replaceAll('.', '/');
   assert.match(read('android/app/src/main/kotlin/' + pkg + '/HostBridge.kt'), /"app\.icon" ->/);
   assert.match(read('desktop/src/bridge-handlers.js'), /'app\.icon':/);
-  assert.match(read('ios/' + naming.product + 'Tests/NamingTests.swift'), /"app\.icon"/);
+  assert.match(read('ios/' + naming.product + 'Tests/ShellParityTests.swift'), /"app\.icon"/);
   assert.match(read('android/app/src/androidTest/kotlin/' + pkg + '/ShellParityTest.kt'), /"app\.icon"/);
 });
 
