@@ -15,6 +15,16 @@ The relay never sees what a notification says, who it is from or which conversat
 
 The relay is a function in our Firebase project. It reaches Firebase as the project's own service account, so no Firebase key file exists, not in a build, a server or this repository. The only secret it holds is the one that signs tickets, kept in the project's Secret Manager. Its code is `relay/`, and its tests are `relay/test/`.
 
+## Alerts and clears
+
+A send to the relay (`POST /send`) carries the push token, its ticket and the sealed bytes, and may name a `kind`:
+
+- **No kind: an alert.** This is every send Cuate's own server makes. The iPhone gets an alert push with the "New message" placeholder its notification extension replaces, Android a high-priority message its app draws from the data.
+- **`kind: "clear"`: a clear,** for a server whose phones remove notifications they already show, for example once that conversation is read elsewhere. It shows nothing. The iPhone gets a background push (`apns-push-type: background`, `apns-priority: 5`, `content-available: 1`, and no alert, sound or badge) that wakes the app to open the sealed bytes; Android gets a data-only message, with no notification block, at high priority so the app runs at once. A badge sent with a clear is ignored.
+- **Any other kind is refused** with 400 and `{ "error": "kind" }`, and nothing reaches Firebase.
+
+A clear needs the token's ticket and counts toward the same per-phone limit as an alert. Apple may hold back or drop background pushes to an app the phone is saving power for, so a clear is housekeeping, never the only way a notification goes away.
+
 ## What the server does
 
 - A phone registers with `POST /api/v1/push` (its push token, `ios` or `android`, and a 32-byte key it made) and stops with `DELETE /api/v1/push`. One registration per signed-in device; revoking the device's token stops its notifications at once.

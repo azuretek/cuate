@@ -1,6 +1,6 @@
 // The relay's HTTP handling, with Firebase passed in so the tests drive it with a fake (issue 347). Two routes:
-// POST /register checks a push token with Firebase and answers its ticket; POST /send passes a sealed notification on.
-// Neither ever sees what a notification says.
+// POST /register checks a push token with Firebase and answers its ticket; POST /send passes a sealed notification on,
+// as an alert, or as a background push when it names kind "clear". Neither ever sees what a notification says.
 import { readRegister, readSend, ticketFor, ticketValid, fcmMessage, rateLimiter, GONE_CODES } from './rules.js';
 
 export const LIMITS = { registerPerMinute: 10, sendPerMinute: 30 };

@@ -45,6 +45,7 @@ test('a phone registers through the relay, and a new message reaches it sealed w
     s.world.incoming(1, 'Synthetic push text');
     await waitFor(() => relay.sends().length === 1);
     const sent = relay.sends()[0].body;
+    assert.deepEqual(Object.keys(sent).sort(), ['sealed', 'ticket', 'token'], 'a send names no kind, so the relay delivers it as an alert');
     assert.equal(sent.token, PUSH_TOKEN);
     assert.equal(sent.ticket, 'v1.synthetic-ticket');
     assert.equal(JSON.stringify(sent).includes('Synthetic push text'), false, 'nothing readable leaves the server');
