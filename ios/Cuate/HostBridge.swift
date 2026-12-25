@@ -125,6 +125,10 @@ final class HostBridge: NSObject, WKScriptMessageHandler {
     private let store: KeychainSecureStore
     private let commands: Set<String>
 
+    /// Where an answer goes instead of the page: set by a test that calls the bridge the way the page does, so the
+    /// shell's own answers are proven without a web view (issue 544). Nil in the app, where every answer is the page's.
+    var answered: ((_ id: String, _ ok: Bool, _ value: Any) -> Void)?
+
     init(store: KeychainSecureStore, commands: Set<String>) {
         self.store = store
         self.commands = commands
@@ -199,7 +203,7 @@ final class HostBridge: NSObject, WKScriptMessageHandler {
         dispatch(id: id, name: name, args: args)
     }
 
-    private func dispatch(id: String, name: String, args: [String: Any]) {
+    func dispatch(id: String, name: String, args: [String: Any]) {
         guard commands.contains(name) else {
             settle(id: id, ok: false, value: "undeclared bridge command: " + name)
             return
@@ -578,6 +582,10 @@ final class HostBridge: NSObject, WKScriptMessageHandler {
     /// a value that is nil, a string, a bool or a dictionary travels the same
     /// way and the page's resolver has one shape to read.
     private func settle(id: String, ok: Bool, value: Any) {
+        if let answered {
+            answered(id, ok, value)
+            return
+        }
         let payload: [String: Any] = ["id": id, "ok": ok, "value": value]
         guard JSONSerialization.isValidJSONObject(payload),
               let data = try? JSONSerialization.data(withJSONObject: payload),

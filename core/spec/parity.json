@@ -146,7 +146,7 @@
       "ios": [
         {
           "kind": "equivalent",
-          "file": "ios/CuateTests/NamingTests.swift",
+          "file": "ios/CuateTests/ShellParityTests.swift",
           "test": [
             "testTheChannelFollowsTheVersionAndTheBuildIsTheBundleVersion"
           ],
@@ -370,7 +370,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "ios/CuateTests/NamingTests.swift",
+          "file": "ios/CuateTests/ShellParityTests.swift",
           "test": [
             "testTheEngineBundleIsBundledAndDefinesItsGlobal"
           ],
@@ -576,7 +576,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "ios/CuateTests/NamingTests.swift",
+          "file": "ios/CuateTests/ShellParityTests.swift",
           "test": [
             "testTheBridgeAnswersExactlyTheHostBridgeSpec"
           ],
@@ -803,7 +803,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "ios/CuateTests/NamingTests.swift",
+          "file": "ios/CuateTests/ShellParityTests.swift",
           "test": [
             "testTheProductNameComesFromTheRepositorySpec",
             "testTheBundleIdentifierIsTheIosIdFromTheSpec"
@@ -847,7 +847,22 @@
           "substitutes": "the desktop smoke raises a real notice through the desktop bridge, presses it the way the system does, and asks notify.take again, instead of handing the bridge a pressed intent"
         }
       ],
-      "ios": [],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "ios/CuateTests/ShellParityTests.swift",
+          "test": [
+            "testAPressedNoticeIsTakenOnce"
+          ],
+          "loads": [
+            "core/spec/host-bridge.json"
+          ],
+          "through": {
+            "file": "ios/Cuate/HostBridge.swift",
+            "symbol": "HostBridge"
+          }
+        }
+      ],
       "android": [
         {
           "kind": "equal",
@@ -922,7 +937,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "ios/CuateTests/NamingTests.swift",
+          "file": "ios/CuateTests/ShellParityTests.swift",
           "test": [
             "testTheReleaseFeedIsTheRepositorysPublicFeed",
             "testTheFeedIsReadThroughTheFetchItIsGiven"
@@ -1081,7 +1096,22 @@
           ]
         }
       ],
-      "ios": [],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "ios/CuateTests/ShellParityTests.swift",
+          "test": [
+            "testStorageRefusesBadKeysAndOversizedValues"
+          ],
+          "loads": [
+            "core/spec/host-bridge.json"
+          ],
+          "through": {
+            "file": "ios/Cuate/HostBridge.swift",
+            "symbol": "HostBridge"
+          }
+        }
+      ],
       "android": [
         {
           "kind": "equal",
@@ -1248,7 +1278,7 @@
       "ios": [
         {
           "kind": "equivalent",
-          "file": "ios/CuateTests/NamingTests.swift",
+          "file": "ios/CuateTests/ShellParityTests.swift",
           "test": [
             "testTestFlightOpensTheAppFirstAndFallsBackToItsStorePage"
           ],
@@ -1282,7 +1312,22 @@
           "substitutes": "the desktop downloads through its own updater, which fetches only what the feed names and verifies it, so its proof is that an unverified or uninstallable download is refused"
         }
       ],
-      "ios": [],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "ios/CuateTests/ShellParityTests.swift",
+          "test": [
+            "testTheReleaseFeedAnswersLaterAndADownloadOfANonReleaseIsRefused"
+          ],
+          "loads": [
+            "core/spec/host-bridge.json"
+          ],
+          "through": {
+            "file": "ios/Cuate/HostBridge.swift",
+            "symbol": "HostBridge"
+          }
+        }
+      ],
       "android": [
         {
           "kind": "equal",
@@ -1395,24 +1440,6 @@
       "platform": "desktop",
       "issue": "https://github.com/azuretek/cuate/issues/544",
       "why": "no desktop proof opens a video in the media viewer and holds its controls clear of each other"
-    },
-    {
-      "behaviour": "notice-taken-once",
-      "platform": "ios",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "the iOS bridge's notify.take is not called by any test: NamingTests holds the command set only"
-    },
-    {
-      "behaviour": "update-refusal",
-      "platform": "ios",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "no iOS test calls updates.releases or updates.download through the bridge"
-    },
-    {
-      "behaviour": "storage-limits",
-      "platform": "ios",
-      "issue": "https://github.com/azuretek/cuate/issues/544",
-      "why": "no iOS test calls storage.set with a malformed key or an oversized value"
     },
     {
       "behaviour": "app-info",
