@@ -220,6 +220,21 @@ export function createFakeImsg({ attachmentsRoot, base = Date.now() - 60000, liv
     },
     close() {},
   };
+  // The owner's own handle each row was sent from or received at (issue 554): none unless a test names one, by guid or
+  // for every row with '*', read through `destinations`, the fake's stand-in for destinations.js, with the same shape.
+  const destinationOf = new Map();
+  const destinations = {
+    among(guids) {
+      const found = new Map();
+      for (const g of guids || []) {
+        const m = messages.find((x) => x.guid === String(g));
+        const d = m ? destinationOf.get(m.guid) || destinationOf.get('*') : null;
+        if (d) found.set(m.guid, d);
+      }
+      return found;
+    },
+    close() {},
+  };
   const voiceRows = new Map();
   let voiceFault = null;
   const voices = {
@@ -311,7 +326,9 @@ export function createFakeImsg({ attachmentsRoot, base = Date.now() - 60000, liv
     backgrounds,
     voices,
     services,
+    destinations,
     setService(guid, service) { serviceOf.set(String(guid), service); },
+    setDestination(guid, handle) { destinationOf.set(String(guid), handle); },
     voiceSends: [],
     members,
     // A participant adds someone to the group, removes someone, or leaves it (handle unused), on their phone (issue 456).
