@@ -46,3 +46,11 @@ test('every model is a component schema and every event a webhook on its model',
     assert.deepEqual(doc.webhooks[event].post.requestBody.content['application/json'].schema, { $ref: '#/components/schemas/' + model });
   }
 });
+
+test('an operation carries how its route confines an allowlisted token, and only a marked route does (issue 552)', () => {
+  const doc = document();
+  for (const route of api.routes) {
+    const op = doc.paths[route.path.replace(/:([A-Za-z]+)/g, '{$1}')][route.method.toLowerCase()];
+    assert.equal(op['x-allowlist'], route.allowlist, route.id);
+  }
+});

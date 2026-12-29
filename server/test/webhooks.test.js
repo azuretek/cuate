@@ -477,3 +477,39 @@ test('hooks test sends one delivery a receiver built from the documented code ve
   assert.equal(r.requests.length, 3, 'nothing is sent for an unknown event, a missing hook or a switched-off one');
   for (const out of [ok, shaped, refused]) assert.ok(!(out.stdout + out.stderr).includes(secret) && !(out.stdout + out.stderr).includes(key), 'hooks test never prints a secret or key');
 });
+
+test('a hook bound to an agent token delivers only the events of the conversations on its list (issue 552)', async (t) => {
+  const r = await receiver();
+  const control = await receiver();
+  const s = await boot({ webhookOptions: { retryDelaysMs: [10] } });
+  t.after(async () => { await s.close(); await r.close(); await control.close(); });
+  const { id } = s.store.createToken('agent', 'hook gateway', { allow: ['+15555550100'] });
+  const plain = (hook, url, extra = {}) => ({ id: hook, url, secrets: [SECRET], encrypt: false, events: ['*'], active: true, ...extra });
+  s.srv.reloadHooks({ webhooks: { endpoints: [plain('gw', r.url, { allowlistOf: id }), plain('all', control.url)] } });
+  const seen = (rec) => JSON.parse(rec.body);
+  const chatOf = (rec) => { const b = seen(rec); return String(b.data.message ? b.data.message.chatId : b.data.chatId ?? b.data.id); };
+  for (const chat of [1, 2, 3]) s.world.incoming(chat, 'Synthetic hook filter ' + chat);
+  s.srv.publish('settings.changed', { values: {} });
+  await waitFor(() => ['1', '2', '3'].every((c) => control.requests.some((x) => seen(x).event === 'message.new' && chatOf(x) === c)) && control.requests.some((x) => seen(x).event === 'settings.changed'));
+  await s.srv.webhooks.drain();
+  assert.ok(r.requests.some((x) => seen(x).event === 'message.new' && chatOf(x) === '1'), 'the chat on the list is delivered');
+  for (const x of r.requests) assert.equal(chatOf(x), '1', seen(x).event + ' from a chat off the list, or with no chat, was delivered');
+  assert.ok(!r.requests.some((x) => seen(x).event === 'settings.changed'), 'an event that names no conversation is dropped');
+  const before = r.requests.length;
+  s.store.revokeToken(id);
+  s.world.incoming(1, 'Synthetic after revoke');
+  await waitFor(() => control.requests.some((x) => seen(x).event === 'message.new' && seen(x).data.message.text === 'Synthetic after revoke'));
+  await s.srv.webhooks.drain();
+  assert.equal(r.requests.length, before, "a revoked token's hook delivers nothing");
+});
+
+test('every event either names its conversation where the spec says, or is dropped for a bound hook (issue 552)', () => {
+  for (const [event, at] of Object.entries(apiSpec.allowlist.events)) {
+    assert.ok(apiSpec.events[event], event + ' is not an event');
+    const sample = sampleData(event);
+    assert.equal(typeof at.split('.').reduce((o, k) => (o == null ? o : o[k]), sample), 'string', event + ' names no chat at ' + at);
+  }
+  const unnamed = eventNames().filter((e) => !(e in apiSpec.allowlist.events)).sort();
+  assert.deepEqual(unnamed, ['attachment.played', 'emoji.changed', 'mac.state', 'server.state', 'server.update', 'settings.changed']);
+  assert.throws(() => normalizeConfig({ webhooks: { endpoints: [{ id: 'x', url: 'https://hooks.example.test/x', secrets: [SECRET], keys: [KEY], allowlistOf: 'not an id!' }] } }), /allowlistOf/);
+});
