@@ -6,6 +6,8 @@ import { pathParams } from '../../core/kit/rules/openapi.js';
 
 const DEFS = '#/$defs/';
 const PROTOCOL = '2025-06-18';
+// What a tool says about an allowlisted token, from its route's mark in the spec (issue 552).
+const ALLOWLIST_NOTE = { chat: ' (an allowlisted token: only a conversation on its list)', filter: ' (an allowlisted token: only the conversations on its list)', none: '' };
 const reply = (id, result) => ({ jsonrpc: '2.0', id, result });
 const failure = (id, code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
 
@@ -24,9 +26,11 @@ export function toolCatalogue(apiSpec) {
     return {
       name: route.id,
       title: route.method + ' ' + route.path,
-      description: route.method + ' ' + route.path + (route.scope === 'none' ? '' : ' (scope: ' + route.scope + ')'),
+      description: route.method + ' ' + route.path + (route.scope === 'none' ? '' : ' (scope: ' + route.scope + ')') + (route.allowlist ? ALLOWLIST_NOTE[route.allowlist] : ''),
       route: route.id,
       scope: route.scope,
+      // How the route confines a token held to an allowlist (issue 552), the same mark the route is checked by.
+      allowlist: route.allowlist || null,
       query: route.query || [],
       pathParams: pathParams(route.path),
       inputSchema: { type: 'object', properties, ...(required.length ? { required } : {}), additionalProperties: false, $defs: defs },

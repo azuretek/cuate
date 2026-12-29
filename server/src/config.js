@@ -120,6 +120,7 @@ export function normalizeConfig(raw = {}) {
       if (!Array.isArray(e.events) || !e.events.length || !e.events.every((x) => typeof x === 'string')) problems.push(at + '.events must be a list of event names');
       else for (const x of e.events) if (x !== ALL_EVENTS && !names.includes(x)) problems.push(at + '.events names ' + x + ', which is not an event: use one of ' + names.join(', ') + ', or ' + ALL_EVENTS);
       if (typeof e.active !== 'boolean') problems.push(at + '.active must be true or false');
+      if (e.allowlistOf !== undefined && e.allowlistOf !== null && (typeof e.allowlistOf !== 'string' || !/^[0-9a-f]{8}$/.test(e.allowlistOf))) problems.push(at + '.allowlistOf must be the id of an agent token, as token list names it');
       for (const k of ['disabledAt', 'disabledReason', 'lastError']) if (e[k] !== undefined && e[k] !== null && typeof e[k] !== 'string') problems.push(at + '.' + k + ' must be text or null');
     });
   }

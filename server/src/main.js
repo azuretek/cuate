@@ -24,20 +24,26 @@ const flags = {};
 const pos = [];
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
-  if (a.startsWith('--')) flags[a.slice(2)] = argv[i + 1] !== undefined && !argv[i + 1].startsWith('--') ? argv[++i] : true;
-  else pos.push(a);
+  if (!a.startsWith('--')) { pos.push(a); continue; }
+  const name = a.slice(2);
+  const value = argv[i + 1] !== undefined && !argv[i + 1].startsWith('--') ? argv[++i] : true;
+  // A flag given twice keeps both values, in order (token create --allow A --allow B); every other flag is given once.
+  flags[name] = name in flags ? [].concat(flags[name], value) : value;
 }
 const dataDir = path.resolve(String(flags.data || defaultDataDir()));
 const [cmd = 'help', sub] = pos;
 const HELP = `usage: node server/src/main.js <command> [--data DIR]
   init [--engine imsg|fake] [--port N] [--bin PATH] [--db PATH]   create the data folder and its config
   token create --scope device|tooling|admin --name NAME            print a new token, once
+  token create --scope agent --name NAME --allow ENTRY [--allow ..] an agent token, held to the conversations it allows
+  token allow|disallow ID ENTRY...                                 add to or take from an agent token's allowlist
   token create ... -- COMMAND [ARG...]                             hand it to COMMAND on stdin instead; revoked if COMMAND fails
   token list                                                       list tokens (never the tokens themselves)
   token revoke ID                                                  revoke a token
   sending on|off                                                   switch sending (it starts off); restarts the service
   hooks list                                                       list the hook endpoints (never their secrets or keys)
   hooks add ID URL [--events a,b|*] [--plaintext]                  add an endpoint; prints its secret and key, once
+  hooks add ID URL ... --allowlist-of TOKEN_ID                     an endpoint that hears only that agent token's chats
   hooks remove|enable|disable ID                                   remove, switch on or switch off an endpoint
   hooks rotate ID [--retire]                                       new secret and key, the old kept until --retire
   hooks test ID [--event TYPE]                                     send one test delivery to that endpoint; fails if refused

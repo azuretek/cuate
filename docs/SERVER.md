@@ -54,8 +54,37 @@ If automatic recovery cannot restore the previous version, keep the service stop
 - `token create --scope device` for each phone or computer: it reads and sends.
 - `token create --scope tooling` for scripts: it reads and cannot send.
 - `token create --scope admin` for everything else.
+- `token create --scope agent --name NAME --allow ENTRY [--allow ENTRY ...]` for an assistant gateway: it reads and sends only in the conversations on its allowlist (below).
 - A token is printed once and stored hashed. `token list` shows ids, scopes and names, never tokens. `token revoke ID` stops one at once.
 - `token create ... -- COMMAND [ARG...]` hands the new token to COMMAND on its standard input instead of printing it, so it can go straight into a password manager. `{id}`, `{scope}` and `{name}` in the arguments are filled in with the token's. If COMMAND fails, the token is revoked at once.
+
+### Agent tokens
+
+An agent token is the least a gateway that answers messages needs: the conversations it has been set up for, and nothing else. Its allowlist is set when it is made and changed by hand:
+
+```sh
+node server/src/main.js token create --scope agent --name gateway --allow +15555550100 --allow chat:42
+node server/src/main.js token allow ID jordan@example.com      # add entries
+node server/src/main.js token disallow ID chat:42              # take entries off
+node server/src/main.js token list                             # each agent token's list, never the token
+```
+
+- An entry is a chat id as the API names it (`42`, or `chat:42`), a phone number in international form (`+15555550100`; spaces and dashes are ignored), or an email address. `--allow` may be given more than once or hold several entries separated by commas. An agent token with no entry is refused, and so is `--allow` on any other scope.
+- A chat id covers that conversation, a group included. A handle covers the one-to-one conversations with that person only: it never opens a group the person is in, because the group holds people the list does not name. To let a gateway into a group, allow the group's chat id.
+- A running server reads the list with the token on every request, so `allow` and `disallow` take effect at once, with no restart and no new token. `token revoke` still stops it entirely.
+
+What it reaches is decided per route in `core/spec/api.json`, by the route's `allowlist` mark, and the MCP tools follow the routes:
+
+- **The conversation must be on the list** (`chat`): its history (`GET /api/v1/chats/:chatId/messages`), sending, reactions, edits, marking read and typing. A reaction or a threaded reply must also name a message among that conversation's latest 200, so a conversation on the list cannot be used to reach a message in another one.
+- **Only the conversations on the list are answered** (`filter`): the chat list, and `GET /api/v1/changes`, the catch-up listing a gateway reads after it was down. A `chats` filter naming a conversation off the list gets nothing from it.
+- **No conversation is touched** (`none`): `info`, and the MCP endpoint, whose tool calls run through the routes above and are confined the same way.
+- **Everything else is refused** with 403 `forbidden`: settings, emoji favourites, themes, push, attachments and link media, uploads (so a file send too), new conversations and group changes, search, export, diagnostics, the Mac routes, and the event stream, which carries every conversation. A gateway hears its events through a hook bound to its list instead (see Hooks).
+
+For a gateway that keeps its token in a password manager, hand it over rather than printing it:
+
+```sh
+node server/src/main.js token create --scope agent --name gateway --allow +15555550100 -- <your secret store's write command>
+```
 
 ## Keep it running
 
@@ -95,6 +124,14 @@ node server/src/main.js hooks rotate tool         # a new secret and key; the ol
 node server/src/main.js hooks rotate tool --retire
 node server/src/main.js hooks test tool          # one test delivery, now; --event message.new shapes it like one
 ```
+
+A hook can be bound to an agent token's allowlist, so a gateway hears only its own conversations:
+
+```sh
+node server/src/main.js hooks add gateway https://gateway.example/cuate --events message.new,message.edited,reaction,typing --allowlist-of ID
+```
+
+A bound hook delivers an event only when the conversation it names is on that token's list at the moment it is published, by the same rule the routes use (a chat id, or a handle's one-to-one conversation). Each event names its conversation at the path `allowlist.events` in `core/spec/api.json` records (`message.new`, `message.edited`, `reaction`, `chat.read`, `chat.changed`, `typing`); an event that names none (`settings.changed`, `server.state`, `mac.state`, `server.update`, `attachment.played`, `emoji.changed`) is never delivered to a bound hook, and once the token is revoked its hook delivers nothing. `--allowlist-of` takes the token's id from `token list`, and must name an active agent token. Hooks stay the operator's: an agent token cannot add, change or list them.
 
 `add` prints the endpoint's secret and its encryption key once, for the receiver to keep in its own secret store; they are in `config.json` (mode 0600) and never in a log or in `hooks list`. An event name the spec does not hold is refused, and so is an `http` URL that is not loopback. Every change is read by a running service on SIGHUP, which `hooks` sends and confirms from the service's log, so no app is disconnected.
 

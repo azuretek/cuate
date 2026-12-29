@@ -30,6 +30,8 @@ function operationFor(route, models) {
       default: { description: 'An error', content: { 'application/json': { schema: ref('Error') } } },
     },
   };
+  // How a token held to an allowlist is confined on this route (issue 552); a route without it refuses such a token.
+  if (route.allowlist) op['x-allowlist'] = route.allowlist;
   if (route.scope !== 'none') op.security = [{ bearerAuth: [] }];
   const parameters = pathParams(route.path).map((name) => ({ name, in: 'path', required: true, schema: { type: 'string' } }));
   for (const name of route.query || []) parameters.push({ name, in: 'query', required: name === 'q', schema: { type: 'string' } });

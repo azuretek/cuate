@@ -85,6 +85,8 @@ function readEndpoint(e) {
     events,
     all: events.includes(ALL_EVENTS),
     active: e.active !== false,
+    // The id of an agent token whose allowlist this endpoint is bound to (issue 552), or null for every conversation.
+    allowlistOf: typeof e.allowlistOf === 'string' ? e.allowlistOf : null,
     giveUps: 0,
     lastDelivered: null,
     firstUndelivered: null,
@@ -102,6 +104,9 @@ export function createWebhooks({
   disableAfterGiveUps = DISABLE_AFTER_GIVEUPS,
   disableAfterMs = DISABLE_AFTER_MS,
   onDisable = null,
+  // Whether an endpoint bound to a token's allowlist hears an event: (tokenId, name, data) to a boolean or its promise.
+  // With none, a bound endpoint hears nothing, so a hook can never fall open.
+  admit = null,
   sleep = (ms) => new Promise((r) => setTimeout(r, ms)),
 } = {}) {
   let subs = endpoints.map(readEndpoint);
@@ -188,7 +193,12 @@ export function createWebhooks({
     const head = { id: randomUUID(), event: name, sentAt: new Date(now()).toISOString() };
     for (const sub of subs) {
       if (!sub.active || !(sub.all || sub.events.includes(name))) continue;
-      send(sub, head, data).catch(() => {});
+      if (sub.allowlistOf === null) { send(sub, head, data).catch(() => {}); continue; }
+      if (!admit) continue;
+      // Admission can read the chat list, so it is tracked with the deliveries and drain waits for it too.
+      const admitted = Promise.resolve().then(() => admit(sub.allowlistOf, name, data)).then((ok) => (ok === true ? send(sub, head, data) : null)).catch(() => {});
+      inflight.add(admitted);
+      admitted.finally(() => inflight.delete(admitted));
     }
   }
 

@@ -5,8 +5,22 @@
 import { DatabaseSync } from 'node:sqlite';
 import { createHash, randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
+import { allowEntry } from './scopes.js';
 
-export const SCOPES = ['device', 'tooling', 'admin'];
+export const SCOPES = ['device', 'tooling', 'admin', 'agent'];
+// The scopes whose token carries an allowlist of conversations (issue 552), as core/spec/api.json names them.
+export const LISTED_SCOPES = ['agent'];
+
+/** Every entry read into its stored form, or an error naming the first that is not a chat id, a phone number or an email. */
+function readEntries(entries) {
+  const out = [];
+  for (const raw of entries) {
+    const entry = allowEntry(raw);
+    if (entry === null) throw new Error(JSON.stringify(String(raw)) + ' is not a chat id, a phone number in international form (+15555550100) or an email address');
+    if (!out.includes(entry)) out.push(entry);
+  }
+  return out;
+}
 
 // The format of the data folder this server understands, kept in state.db's user_version. A server that changes the
 // format raises this number; one handed data newer than it understands refuses to open it rather than reading it
@@ -49,6 +63,7 @@ create table if not exists push_devices (token_id text primary key, platform tex
 create table if not exists played (id text primary key, at text not null);
 create table if not exists emoji_favourites (person text not null, char text not null, uses integer not null, last_used integer not null, primary key (person, char));
 create table if not exists emoji_ops (person text not null, op text not null, at text not null, primary key (person, op));
+create table if not exists token_allow (token_id text not null, entry text not null, position integer not null, primary key (token_id, entry));
 `;
 const hash = (t) => createHash('sha256').update(t).digest('hex');
 
@@ -64,13 +79,34 @@ export function openStore(file, { now = () => new Date().toISOString() } = {}) {
   if (format < DATA_FORMAT) db.exec('pragma user_version = ' + DATA_FORMAT);
   const q = (sql) => db.prepare(sql);
   const touched = new Map();
+  const tokenAllow = (id) => q('select entry from token_allow where token_id = ? order by position, entry').all(String(id)).map((r) => r.entry);
+  const withAllow = (row) => ({ id: row.id, name: row.name, scope: row.scope, ...(LISTED_SCOPES.includes(row.scope) ? { allow: tokenAllow(row.id) } : {}) });
+  const getToken = (id) => {
+    const row = q('select id, name, scope from tokens where id = ? and revoked_at is null').get(String(id));
+    return row ? withAllow(row) : null;
+  };
   return {
-    createToken(scope, name) {
+    // An agent token carries the conversations it may reach (issue 552), set here when it is made and changed only by
+    // allowToken and disallowToken. The list is its own table, so an older server opening this folder ignores it and
+    // refuses the agent scope it does not know, and the tokens table stays as every format has it.
+    createToken(scope, name, { allow } = {}) {
       if (!SCOPES.includes(scope)) throw new Error('scope must be one of ' + SCOPES.join(', '));
+      const listed = LISTED_SCOPES.includes(scope);
+      if (!listed && allow !== undefined) throw new Error('only an agent token carries an allowlist');
+      const entries = listed ? readEntries(allow || []) : [];
+      if (listed && !entries.length) throw new Error('an ' + scope + ' token needs at least one --allow: a chat id, a phone number or an email address');
       const token = 'tok_' + randomBytes(32).toString('base64url');
       const id = randomBytes(4).toString('hex');
-      q('insert into tokens (id, name, scope, hash, created_at) values (?, ?, ?, ?, ?)').run(id, String(name || scope), scope, hash(token), now());
-      return { id, token, scope };
+      db.exec('begin immediate');
+      try {
+        q('insert into tokens (id, name, scope, hash, created_at) values (?, ?, ?, ?, ?)').run(id, String(name || scope), scope, hash(token), now());
+        entries.forEach((e, i) => q('insert into token_allow (token_id, entry, position) values (?, ?, ?)').run(id, e, i));
+        db.exec('commit');
+      } catch (e) {
+        db.exec('rollback');
+        throw e;
+      }
+      return { id, token, scope, ...(listed ? { allow: entries } : {}) };
     },
     findToken(token) {
       if (typeof token !== 'string' || token.length < 20 || token.length > 200) return null;
@@ -81,10 +117,31 @@ export function openStore(file, { now = () => new Date().toISOString() } = {}) {
         touched.set(row.id, t);
         q('update tokens set last_used_at = ? where id = ?').run(now(), row.id);
       }
-      return { id: row.id, name: row.name, scope: row.scope };
+      // The list is read with the token on every request, so a change to it takes effect at once.
+      return withAllow(row);
     },
+    /** An active token by its id, with its allowlist when its scope carries one; null for one revoked or unknown. */
+    getToken,
+    tokenAllow,
     listTokens() {
-      return q('select id, name, scope, created_at, last_used_at, revoked_at from tokens order by created_at').all();
+      return q('select id, name, scope, created_at, last_used_at, revoked_at from tokens order by created_at').all()
+        .map((t) => (LISTED_SCOPES.includes(t.scope) ? { ...t, allow: tokenAllow(t.id) } : t));
+    },
+    /** Add entries to an active agent token's list; returns the list, or null when there is no such token. */
+    allowToken(id, entries) {
+      const t = getToken(id);
+      if (!t || !t.allow) return null;
+      const add = readEntries(entries);
+      let next = q('select coalesce(max(position), -1) as n from token_allow where token_id = ?').get(t.id).n;
+      for (const e of add) q('insert into token_allow (token_id, entry, position) values (?, ?, ?) on conflict(token_id, entry) do nothing').run(t.id, e, ++next);
+      return tokenAllow(t.id);
+    },
+    /** Take entries off an active agent token's list; returns the list, or null when there is no such token. */
+    disallowToken(id, entries) {
+      const t = getToken(id);
+      if (!t || !t.allow) return null;
+      for (const e of readEntries(entries)) q('delete from token_allow where token_id = ? and entry = ?').run(t.id, e);
+      return tokenAllow(t.id);
     },
     revokeToken(id) {
       return q('update tokens set revoked_at = ? where id = ? and revoked_at is null').run(now(), String(id)).changes > 0;
