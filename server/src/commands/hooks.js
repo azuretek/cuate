@@ -6,12 +6,12 @@ import { loadConfig, saveConfig } from '../config.js';
 import { ALL_EVENTS, DEFAULT_EVENTS, TEST_EVENT, createWebhooks, eventNames, isLoopback, newKeyMaterial } from '../webhooks.js';
 import { logSpec, naming, serverVersion } from '../paths.js';
 
-const USAGE = 'usage: hooks list | add ID URL [--events a,b|*] [--plaintext] | remove ID | enable ID | disable ID | rotate ID [--retire] | test ID [--event TYPE]';
+const USAGE = 'usage: hooks list | add ID URL [--events a,b|*] [--plaintext] [--allowlist-of TOKEN_ID] | remove ID | enable ID | disable ID | rotate ID [--retire] | test ID [--event TYPE]';
 const newKid = () => 'k' + Date.now().toString(36);
 
 export default {
   name: 'hooks',
-  async run({ dataDir, pos, sub, flags, die, print = console.log }) {
+  async run({ dataDir, pos, sub, flags, die, store, print = console.log }) {
     const id = pos[2];
     const config = loadConfig(dataDir);
     const list = config.webhooks.endpoints;
@@ -44,7 +44,7 @@ export default {
       for (const e of list) {
         const why = [e.disabledReason, e.disabledAt && 'at ' + e.disabledAt, e.lastError && 'last error ' + e.lastError].filter(Boolean).join(', ');
         const state = e.active ? 'active' : 'disabled' + (why ? ' (' + why + ')' : '');
-        print([e.id, state, e.url, 'events ' + e.events.join(','), e.encrypt ? 'encrypted, key ' + e.keys[0].kid : 'plaintext (loopback)', e.secrets.length > 1 ? 'two secrets (rotating)' : 'one secret'].join('  '));
+        print([e.id, state, e.url, 'events ' + e.events.join(','), e.encrypt ? 'encrypted, key ' + e.keys[0].kid : 'plaintext (loopback)', e.secrets.length > 1 ? 'two secrets (rotating)' : 'one secret', ...(e.allowlistOf ? ['allowlist of token ' + e.allowlistOf] : [])].join('  '));
       }
       return;
     }
@@ -55,12 +55,22 @@ export default {
       const events = flags.events === undefined || flags.events === true ? DEFAULT_EVENTS.slice() : String(flags.events).split(',').map((s) => s.trim()).filter(Boolean);
       const plaintext = Boolean(flags.plaintext);
       if (plaintext && !isLoopback(url)) die('--plaintext is for a loopback url only; every other hook is encrypted');
+      // A hook bound to an agent token's allowlist (issue 552) hears only the events of the conversations on that list.
+      // The token must be an active agent token now; one revoked later leaves the hook delivering nothing.
+      const allowlistOf = flags['allowlist-of'] === undefined ? null : String(flags['allowlist-of']);
+      if (allowlistOf !== null) {
+        const s = store();
+        const t = s.getToken(allowlistOf);
+        s.close();
+        if (!t || !t.allow) die('--allowlist-of ' + allowlistOf + ' is not an active agent token: token list names them');
+      }
       const secret = newKeyMaterial();
       const key = plaintext ? null : { kid: newKid(), key: newKeyMaterial() };
-      list.push({ id, url, events, secrets: [secret], encrypt: !plaintext, ...(key ? { keys: [key] } : {}), active: true });
+      list.push({ id, url, events, secrets: [secret], encrypt: !plaintext, ...(key ? { keys: [key] } : {}), active: true, ...(allowlistOf ? { allowlistOf } : {}) });
       commit();
       const every = events.includes(ALL_EVENTS) ? ' (every event: ' + eventNames().join(', ') + ')' : '';
-      print('hook ' + id + ' added for ' + events.join(',') + every + '. These are shown once; store them with the receiver now:');
+      const bound = allowlistOf ? ', only for the conversations on the allowlist of token ' + allowlistOf : '';
+      print('hook ' + id + ' added for ' + events.join(',') + every + bound + '. These are shown once; store them with the receiver now:');
       shown(secret, key);
       return reload('hook ' + id + ' is added');
     }

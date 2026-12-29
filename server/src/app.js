@@ -18,7 +18,7 @@ import { createSearch } from './search.js';
 import { createSettings } from './settings.js';
 import { createEmojiFavourites } from './emoji.js';
 import { loadRoutes } from './routes/index.js';
-import { allows as scopeAllows } from './scopes.js';
+import { routeAllows, confined, chatOnList, eventChat, isChatEntry } from './scopes.js';
 import { createExporter } from './export.js';
 import { createWebhooks } from './webhooks.js';
 import { createTyping } from './typing.js';
@@ -96,7 +96,9 @@ export async function startServer({ config, store, engine, log, dataDir, attachm
   // The hooks hear exactly what a WebSocket client hears, from this one publish, so there is no second list of
   // events to drift from the first.
   const hookLog = log.child('webhook');
-  const webhooks = createWebhooks({ endpoints: (config.webhooks && config.webhooks.endpoints) || [], log: hookLog, onDisable: disableHook, ...webhookOptions });
+  // A hook bound to an agent token's allowlist (issue 552) hears only the events of the conversations on that list,
+  // decided by admitHook below when each event is queued.
+  const webhooks = createWebhooks({ endpoints: (config.webhooks && config.webhooks.endpoints) || [], log: hookLog, onDisable: disableHook, admit: (...a) => admitHook(...a), ...webhookOptions });
 
   // except is a token id whose own sockets are left out of this frame, which is how a device's typing reaches the
   // account's OTHER signed-in devices and never bounces back to the device that sent it (issue 230). The hook log
@@ -175,7 +177,7 @@ export async function startServer({ config, store, engine, log, dataDir, attachm
     const m = /^Bearer\s+(\S+)$/i.exec(String(h || ''));
     return m ? m[1] : null;
   };
-  const allows = (principal, scope) => scopeAllows(apiSpec, principal, scope);
+  const allows = (principal, route) => routeAllows(apiSpec, principal, route);
   const intParam = (url, name, lo, hi, dflt) => {
     const v = url.searchParams.get(name);
     if (v === null) return dflt;
@@ -366,10 +368,56 @@ export async function startServer({ config, store, engine, log, dataDir, attachm
   };
   const send = createSender({ engine, store, config, log, platformOfChat });
 
+  // An agent token reaches only the conversations on its allowlist (issue 552). A chat id on the list covers that
+  // conversation, a group too; a handle covers a one-to-one conversation with that person and never a group. The list
+  // comes with the token on every request, so a change to it takes effect at once.
+  const chatAllowed = async (allow, chatId, { fresh = false } = {}) => {
+    const id = String(chatId);
+    if (allow.includes(id)) return true;
+    if (allow.every(isChatEntry)) return false;
+    const find = (chats) => chats.find((c) => String(c.id) === id) || null;
+    let chat = find(await chatList(paging.chats.max));
+    // A hook hears a message in a conversation the held list may not have read yet, so it reads the list again once.
+    if (!chat && fresh) chat = find(await freshChats());
+    return chatOnList(allow, chat);
+  };
+  // The conversations a confined token may list, or null for a token that is not confined.
+  const allowedChats = async (principal) => {
+    if (!confined(apiSpec, principal)) return null;
+    const allow = principal.allow || [];
+    const ids = new Set(allow.filter(isChatEntry));
+    if (!allow.every(isChatEntry)) for (const c of await chatList(paging.chats.max)) if (chatOnList(allow, c)) ids.add(String(c.id));
+    return ids;
+  };
+  const refusedChat = (route) => {
+    log.emit('auth.refused', { route, reason: 'allowlist' });
+    return Object.assign(new Error('This token cannot reach that conversation.'), { status: 403, code: 'forbidden' });
+  };
+  // The route's own conversation, checked before its handler runs, by the HTTP surface and the MCP tools alike.
+  const confine = async (principal, route, params) => {
+    if (!confined(apiSpec, principal) || route.allowlist !== 'chat') return;
+    if (!(await chatAllowed(principal.allow || [], params.chatId))) throw refusedChat(route.id);
+  };
+  // A reaction or a threaded reply from a confined token names a message in that same conversation, among its latest
+  // page, so a conversation on the list cannot be used to reach a message in another one.
+  const messageInChat = async (principal, chatId, messageId, route) => {
+    if (!confined(apiSpec, principal)) return;
+    const page = await engine.messages(chatId, { limit: paging.messages.max });
+    if (!page.messages.some((m) => m.id === messageId)) throw refusedChat(route);
+  };
+  // Whether a hook bound to a token's allowlist hears this event: the token is active and confined, and the event names
+  // a conversation on its list. An event that names no conversation is never delivered to such a hook.
+  const admitHook = async (tokenId, name, data) => {
+    const t = store.getToken(tokenId);
+    if (!t || !confined(apiSpec, t)) return false;
+    const chatId = eventChat(apiSpec, name, data);
+    return chatId !== null && chatAllowed(t.allow, chatId, { fresh: true });
+  };
+
   const exporter = createExporter({ engine, dataDir, log: log.child('export') });
   const ctx = {
     json, fail, badRequest, readJson, engine, store, config, naming, apiSpec, serverVersion, serverChannel, serverBuild, serverCommit, serverBuiltAt, epoch, platform, diagnostics,
-    send, react: send.react, edit: send.edit, paging, typing, mapLimit, intParam, chatIdOk, preview, chatList, loadPreview, previews, markRead, publish, warm, chatChanged,
+    send, react: send.react, edit: send.edit, allowedChats, messageInChat, paging, typing, mapLimit, intParam, chatIdOk, preview, chatList, loadPreview, previews, markRead, publish, warm, chatChanged,
     attachments: createAttachments({ attachmentsRoot, dataDir, platform }),
     uploads: createUploads({ dataDir, store, limits: apiSpec.uploads }),
     search: createSearch({ engine, paging }),
@@ -422,7 +470,7 @@ export async function startServer({ config, store, engine, log, dataDir, attachm
     if (updatePending() && !['health', 'chats'].includes(id)) throw Object.assign(new Error('The server is validating an update.'), { status: 503, code: 'updating' });
     const spec = apiSpec.routes.find((r) => r.id === id);
     if (!spec) throw Object.assign(new Error('No such route.'), { status: 404, code: 'not_found' });
-    if (!allows(principal, spec.scope)) throw Object.assign(new Error('This token cannot do that.'), { status: 403, code: 'forbidden' });
+    if (!allows(principal, spec)) throw Object.assign(new Error('This token cannot do that.'), { status: 403, code: 'forbidden' });
     const path = spec.path.replace(/:([A-Za-z]+)/g, (_, key) => {
       if (params[key] === undefined) throw Object.assign(new Error(key + ' is required'), { status: 400, code: 'bad_' + key });
       return encodeURIComponent(params[key]);
@@ -432,6 +480,7 @@ export async function startServer({ config, store, engine, log, dataDir, attachm
     const url = new URL(path + (search.toString() ? '?' + search.toString() : ''), 'http://127.0.0.1');
     const res = captureRes();
     try {
+      await confine(principal, spec, params);
       await handlers.get(id)({ ...ctx, req: fakeReq(body), res, url, params, principal });
     } catch (e) {
       if (!e.status) throw e;
@@ -485,12 +534,13 @@ export async function startServer({ config, store, engine, log, dataDir, attachm
         log.emit('auth.refused', { route: route.id, reason: tok ? 'unknown_token' : 'no_token' });
         return fail(res, 401, 'unauthorized', 'A valid token is required.');
       }
-      if (!allows(principal, route.scope)) {
+      if (!allows(principal, route)) {
         log.emit('auth.refused', { route: route.id, reason: 'scope' });
         return fail(res, 403, 'forbidden', 'This token cannot do that.');
       }
     }
     try {
+      await confine(principal, route, params);
       await handlers.get(route.id)({ ...ctx, req, res, url, params, principal });
     } catch (e) {
       if (res.headersSent) { res.destroy(); return undefined; }
@@ -541,7 +591,7 @@ export async function startServer({ config, store, engine, log, dataDir, attachm
       try { f = JSON.parse(String(buf)); } catch { /* refused below */ }
       const p = f && f.type === 'auth' ? store.findToken(f.token) : null;
       clearTimeout(timer);
-      if (!p || !allows(p, apiSpec.websocket.scope)) {
+      if (!p || !allows(p, apiSpec.websocket)) {
         log.emit('ws.refused', { reason: p ? 'scope' : 'unknown_token' });
         ws.close(4401, 'unauthorized');
         return;

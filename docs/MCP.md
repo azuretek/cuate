@@ -19,6 +19,12 @@ the route decides the tool, and a call whose token cannot do the thing is refuse
 route is. `server/test/mcp.test.js` fails when a route has no tool or a tool has no route, and when a tool's scope
 and its route's scope disagree.
 
+A token held to an allowlist of conversations (the `agent` scope, issue 552) reaches a tool only when its route
+carries an `allowlist` mark in the spec, and is confined by that mark exactly as the route is: a tool whose route
+names a conversation refuses one off the list as `forbidden`, and the chat list and the catch-up listing answer only
+the conversations on it. Each tool carries its route's mark as `allowlist`, and its description says so; the
+OpenAPI document carries it as `x-allowlist`. The rules are in [the server guide](SERVER.md#agent-tokens).
+
 The events the spec names are the webhook payloads. The OpenAPI document lists each under `webhooks` with the model
 it carries, and the tool catalogue carries the same models, so a receiver and a tool read one shape. A hook delivers
 that model encrypted, as the `jwe` field of a signed envelope; [the server guide](SERVER.md#hooks) has the format.

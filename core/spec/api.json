@@ -21,7 +21,25 @@
       "metrics",
       "admin",
       "settings"
+    ],
+    "agent": [
+      "read",
+      "send"
     ]
+  },
+  "allowlist": {
+    "description": "A scope named here is confined to the allowlist its token carries (issue 552). It reaches only a route that carries an allowlist mark, and a marked route is confined by its mark: chat, the route's :chatId must be on the list; filter, the route lists across conversations and answers only those on the list; none, the route touches no conversation. A route with no mark, and the event stream, are refused to it. events names where each event carries its conversation, so a hook bound to the allowlist delivers only those; an event not named is dropped for such a hook.",
+    "scopes": [
+      "agent"
+    ],
+    "events": {
+      "message.new": "message.chatId",
+      "message.edited": "message.chatId",
+      "reaction": "chatId",
+      "chat.read": "chatId",
+      "chat.changed": "id",
+      "typing": "chatId"
+    }
   },
   "uploads": {
     "maxBytes": 104857600,
@@ -65,6 +83,7 @@
       "method": "POST",
       "path": "/api/v1/mcp",
       "scope": "any",
+      "allowlist": "none",
       "returns": "object"
     },
     {
@@ -72,6 +91,7 @@
       "method": "GET",
       "path": "/api/v1/info",
       "scope": "any",
+      "allowlist": "none",
       "returns": "Info"
     },
     {
@@ -86,6 +106,7 @@
       "method": "GET",
       "path": "/api/v1/chats",
       "scope": "read",
+      "allowlist": "filter",
       "query": [
         "limit"
       ],
@@ -96,6 +117,7 @@
       "method": "GET",
       "path": "/api/v1/changes",
       "scope": "read",
+      "allowlist": "filter",
       "query": [
         "since",
         "limit",
@@ -108,6 +130,7 @@
       "method": "GET",
       "path": "/api/v1/chats/:chatId/messages",
       "scope": "read",
+      "allowlist": "chat",
       "query": [
         "limit",
         "before",
@@ -122,6 +145,7 @@
       "method": "POST",
       "path": "/api/v1/chats/:chatId/messages",
       "scope": "send",
+      "allowlist": "chat",
       "body": "SendRequest",
       "returns": "SendResult"
     },
@@ -130,6 +154,7 @@
       "method": "POST",
       "path": "/api/v1/chats/:chatId/messages/:messageId/reactions",
       "scope": "send",
+      "allowlist": "chat",
       "body": "ReactionRequest",
       "returns": "ReactionResult"
     },
@@ -138,6 +163,7 @@
       "method": "PUT",
       "path": "/api/v1/chats/:chatId/messages/:messageId/text",
       "scope": "send",
+      "allowlist": "chat",
       "body": "EditRequest",
       "returns": "EditResult"
     },
@@ -154,6 +180,7 @@
       "method": "POST",
       "path": "/api/v1/chats/:chatId/read",
       "scope": "send",
+      "allowlist": "chat",
       "returns": "ChatRead"
     },
     {
@@ -192,6 +219,7 @@
       "method": "POST",
       "path": "/api/v1/chats/:chatId/typing",
       "scope": "send",
+      "allowlist": "chat",
       "body": "TypingRequest",
       "returns": "TypingState"
     },

@@ -100,6 +100,7 @@
             }
           }
         },
+        "x-allowlist": "none",
         "security": [
           {
             "bearerAuth": []
@@ -137,6 +138,7 @@
             }
           }
         },
+        "x-allowlist": "none",
         "security": [
           {
             "bearerAuth": []
@@ -211,6 +213,7 @@
             }
           }
         },
+        "x-allowlist": "filter",
         "security": [
           {
             "bearerAuth": []
@@ -303,6 +306,7 @@
             }
           }
         },
+        "x-allowlist": "filter",
         "security": [
           {
             "bearerAuth": []
@@ -366,6 +370,7 @@
             }
           }
         },
+        "x-allowlist": "chat",
         "security": [
           {
             "bearerAuth": []
@@ -451,6 +456,7 @@
             }
           }
         },
+        "x-allowlist": "chat",
         "security": [
           {
             "bearerAuth": []
@@ -508,6 +514,7 @@
             }
           }
         },
+        "x-allowlist": "chat",
         "security": [
           {
             "bearerAuth": []
@@ -573,6 +580,7 @@
             }
           }
         },
+        "x-allowlist": "chat",
         "security": [
           {
             "bearerAuth": []
@@ -685,6 +693,7 @@
             }
           }
         },
+        "x-allowlist": "chat",
         "security": [
           {
             "bearerAuth": []
@@ -901,6 +910,7 @@
             }
           }
         },
+        "x-allowlist": "chat",
         "security": [
           {
             "bearerAuth": []
