@@ -540,7 +540,8 @@
       "styles": "TextStyle[]?",
       "edits": "EditVersion[]?",
       "sendEffect": "string?",
-      "service": "string?"
+      "service": "string?",
+      "destination": "string?"
     },
     "EditVersion": {
       "text": "string",

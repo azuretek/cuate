@@ -2748,7 +2748,10 @@ var engine = (() => {
       ...styles.length ? { styles } : {},
       ...sendEffect ? { sendEffect } : {},
       // The service this message travelled on, as the store recorded it on the row (issue 520); none where unknown.
-      ...typeof m.service === "string" && m.service ? { service: m.service } : {}
+      ...typeof m.service === "string" && m.service ? { service: m.service } : {},
+      // The owner's own handle the message was sent from or received at, as the store recorded it (issue 554); none where
+      // unknown.
+      ...typeof m.destination === "string" && m.destination ? { destination: m.destination } : {}
     };
   }
   var isRecording = (a) => /^audio\//i.test(String(a.mime || "")) || /\.(caf|amr)$/i.test(String(a.name || ""));

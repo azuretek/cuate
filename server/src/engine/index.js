@@ -82,7 +82,7 @@ const omit = (o, keys) => {
 // client of ours has played, kept by the server ({ has(attachmentId) }), or null.
 // statusTimeoutMs: how long every status read waits, at start and in checkBridge. It outlasts imsg's bridge probe
 // (link.js), so a bridge that does not answer is reported as such and never keeps the engine from coming up (issue 528).
-export function createEngine({ kind, makeTransport, log, attachmentId, timeoutMs = 30000, sendTimeoutMs = 60000, statusTimeoutMs = STATUS_TIMEOUT_MS, typingIncoming = false, edits = null, backgrounds = null, richText = null, changes: changeReader = null, voices = null, heard = null, renames = null, members = null, sendEffects = null, services = null, historyCursors = null }) {
+export function createEngine({ kind, makeTransport, log, attachmentId, timeoutMs = 30000, sendTimeoutMs = 60000, statusTimeoutMs = STATUS_TIMEOUT_MS, typingIncoming = false, edits = null, backgrounds = null, richText = null, changes: changeReader = null, voices = null, heard = null, renames = null, members = null, sendEffects = null, services = null, destinations = null, historyCursors = null }) {
   // Every raw row becomes the model by the same step, so a payload is typed before it is mapped, whichever read it came
   // from.
   // Each group's picture is the latest group photo event the engine has read for it (issue 341), from the live stream, a
@@ -199,6 +199,20 @@ export function createEngine({ kind, makeTransport, log, attachmentId, timeoutMs
       return rows;
     }
   };
+  // The owner's own handle each row was sent from or received at, asked of the store in one read (issue 554). A store
+  // that cannot be read leaves the rows unmarked, and the failure is logged by its code, never the handle.
+  const markDestinations = (rows) => {
+    const asked = destinations ? rows.filter((m) => m && m.guid && !m.destination) : [];
+    if (!asked.length) return rows;
+    try {
+      const found = destinations.among(asked.map((m) => String(m.guid)));
+      if (!found.size) return rows;
+      return rows.map((m) => (m && m.guid && found.has(String(m.guid)) ? { ...m, destination: found.get(String(m.guid)) } : m));
+    } catch (e) {
+      log.emit('destination.failed', { error: failure(e) });
+      return rows;
+    }
+  };
   // Every raw row passes the same marks before it is mapped, whichever read it came from.
   // Every message carries the history cursor a history page would give it (issue 537): imsg adds one only to a history
   // page, so a row from the live watch or the changes lane is given its cursor from the store, in one read. A store that
@@ -225,7 +239,7 @@ export function createEngine({ kind, makeTransport, log, attachmentId, timeoutMs
       return rows;
     }
   };
-  const prepare = (rows) => markCursors(markServices(markVoices(markSendEffects(markRichText(markStoreEvents(rows))))));
+  const prepare = (rows) => markCursors(markDestinations(markServices(markVoices(markSendEffects(markRichText(markStoreEvents(rows)))))));
   // Each chat's backdrop, as the engine reports it, kept against the background event it followed so a chat is asked
   // again only when its background has changed since.
   const backdrops = new Map();
@@ -911,6 +925,7 @@ export function createEngine({ kind, makeTransport, log, attachmentId, timeoutMs
     try { voices?.close?.(); } catch { /* already closed */ }
     try { members?.close?.(); } catch { /* already closed */ }
     try { services?.close?.(); } catch { /* already closed */ }
+    try { destinations?.close?.(); } catch { /* already closed */ }
     if (restartTimer) { clearTimeout(restartTimer); restartTimer = null; }
     const c = current;
     current = null;
