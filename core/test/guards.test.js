@@ -19,9 +19,14 @@ const json = (f) => JSON.parse(read(f));
 const importsOf = (src) => [...src.matchAll(/(?:import|export)\s[^'"]*?from\s*['"]([^'"]+)['"]|import\s*['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/g)].map((m) => m[1] || m[2] || m[3]);
 const CODE = /\.(?:c|m)?js$/;
 
-test('framework code in core/kit imports only from core/kit', () => {
+test('framework code in core/kit imports only from core/kit and the packages core declares', () => {
+  // A package is one core/package.json names (issue 556), pinned by the lockfile and bundled into core/build/page.js;
+  // anything else must be a file inside the kit.
+  const declared = Object.keys(json('core/package.json').dependencies || {});
+  const isDeclared = (spec) => declared.some((name) => spec === name || spec.startsWith(name + '/'));
   for (const f of walk('core/kit').filter((f) => CODE.test(f))) {
     for (const spec of importsOf(read(f))) {
+      if (isDeclared(spec)) continue;
       assert.ok(spec.startsWith('.'), f + ' imports ' + spec);
       const target = path.posix.normalize(path.posix.join(path.posix.dirname(f), spec));
       assert.ok(target.startsWith('core/kit/'), f + ' reaches outside the kit: ' + spec);
@@ -282,9 +287,10 @@ test('every button in core/app goes through the kit press behaviour', () => {
     const viaPress = (expr) => /^press\(/.test(expr) || (/^this\.(\w+)$/.test(expr) && built.has(expr.slice(5)));
     for (const tag of tags(src)) {
       seen += 1;
-      const click = /@click=\$\{\s*([^\s}]+(?:\([^]*?)?)/.exec(tag);
+      // A Lit template binds @click=${...}; a React component binds onClick={...} (issue 556).
+      const click = /(?:@click=\$\{|onClick=\{)\s*([^\s}]+(?:\([^]*?)?)/.exec(tag);
       if (/type="submit"/.test(tag)) {
-        const submit = /@submit=\$\{\s*([\w.]+\(?)/.exec(src);
+        const submit = /(?:@submit=\$\{|onSubmit=\{)\s*([\w.]+\(?)/.exec(src);
         assert.ok(submit && viaPress(submit[1].replace(/\($/, '(')), f + ': a submit button whose form does not submit through press(): ' + tag.slice(0, 80));
       } else {
         assert.ok(click && viaPress(click[1]), f + ': a button that does not go through press(): ' + tag.slice(0, 80));

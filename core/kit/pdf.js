@@ -5,13 +5,15 @@
 //
 // pdf.js is given the bytes, never a URL, and is told not to stream or fetch: it reads no font, colour profile or
 // decoder from anywhere. A font a PDF names but does not carry is drawn with the system's nearest font.
-const VENDOR = './vendor/pdfjs/';
+// Read from the page's own address, not this module's: the page runs this module from its bundle in core/build, and
+// the library stays a file of its own beside the kit, loaded only when a PDF is shown.
+const VENDOR = () => new URL('../kit/vendor/pdfjs/', document.baseURI).href;
 let loading = null;
 
 export function pdfjs() {
   if (!loading) {
-    loading = import(VENDOR + 'pdf.min.js').then((lib) => {
-      lib.GlobalWorkerOptions.workerSrc = new URL(VENDOR + 'pdf.worker.min.js', import.meta.url).href;
+    loading = import(VENDOR() + 'pdf.min.js').then((lib) => {
+      lib.GlobalWorkerOptions.workerSrc = VENDOR() + 'pdf.worker.min.js';
       return lib;
     });
     // A failed load is not kept, so the next PDF tries again.
