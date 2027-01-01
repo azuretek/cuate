@@ -3299,7 +3299,8 @@ async function runSmoke(w) {
   const installCommand = await bannerCommand();
   report.updateInstallAction = installCommand === 'updates.install' && (await called('updates.install'));
   wc.send('bridge:event:update.state', { state: 'error', version: '9.9.9', detail: 'The download was interrupted.', canInstall: true });
-  await waitFor("Boolean(document.querySelector('.app-notice'))", 10000);
+  // Wait for the failure itself: the ready card is already on screen, and the page redraws it a moment after the event.
+  await waitFor("(document.querySelector('.app-notice')?.textContent || '').includes('interrupted')", 10000).catch(() => {});
   report.updateFailure = await js("(() => { const b = document.querySelector('.app-notice'); return Boolean(b) && b.textContent.includes('interrupted') && Boolean(b.querySelector('.app-notice-action')); })()");
   // A new check replaces the failure with the check in progress, which offers nothing to press, and a check that finds
   // nothing newer says so and is dismissed in the page, which clears the banner.
@@ -3483,7 +3484,8 @@ async function runSmoke(w) {
     report.updates = report.updates && report.noticeClearMobile;
     if (!wc.debugger.isAttached()) wc.debugger.attach('1.3');
     await wc.debugger.sendCommand('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
-    report.noticeReducedMotion = await js("getComputedStyle(document.querySelector('.app-notice')).animationName === 'none'");
+    // The motion is Sonner's (issue 556): under reduced motion its own stylesheet stills the card that moves.
+    report.noticeReducedMotion = await js("(() => { const t = document.querySelector('[data-sonner-toast]'); if (!t) return false; const s = getComputedStyle(t); return s.animationName === 'none' && s.transitionDuration.split(',').every((d) => parseFloat(d) === 0); })()");
     await wc.debugger.sendCommand('Emulation.setEmulatedMedia', { features: [] });
     report.updates = report.updates && report.noticeReducedMotion;
     await dismissNotice({ js });

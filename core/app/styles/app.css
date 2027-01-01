@@ -1093,12 +1093,13 @@ app-attachment .attachment-preview { margin: var(--space-1) 0 var(--space-2); }
    the stack sits on; and at the top edge on macOS, whose traffic lights are at the left, kept clear by holding the
    stack's left edge past them. The card is no-drag, so inside the Mac's drag strip a press still reaches it. An answer to a press on a sheet (About's Check for updates, issue 171) is seen while the sheet
    stays up; see the band below for where it sits then. */
-app-notices { position: absolute; top: calc(var(--inset-top) + var(--space-2)); right: max(var(--inset-right), var(--space-4)); left: max(var(--inset-left), var(--space-4)); pointer-events: none; z-index: 8; }
+/* Sonner draws the stack (issue 556) and places it from these offsets, so where it sits stays this file's. */
+app-notices { position: absolute; --notice-top: calc(var(--inset-top) + var(--space-2)); --notice-right: max(var(--inset-right), var(--space-4)); --notice-left: max(var(--inset-left), var(--space-4)); pointer-events: none; z-index: 8; }
 .app-window { position: relative; }
-.app-window[data-platform="win32"] app-notices, .app-window[data-platform="linux"] app-notices { top: calc(var(--inset-top) + var(--size-window-control-inset) + var(--size-window-control-h) + var(--space-2)); }
-.app-window[data-platform="darwin"] app-notices { left: max(var(--inset-left), var(--size-window-lights)); }
-.app-notice-stack { display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-2); max-height: var(--size-notice-stack); overflow-y: auto; padding: var(--space-4); margin: calc(var(--space-1) - var(--space-4)); }
-.app-notice { display: flex; align-items: flex-start; gap: var(--space-2); width: var(--size-notice); max-width: 100%; padding: var(--space-3); border: var(--size-border) solid var(--role-notice-border); border-radius: var(--radius-lg); background: var(--role-notice); color: var(--role-notice-fg); box-shadow: var(--shadow-lg); font-size: var(--font-size-sm); pointer-events: auto; animation: notice-in var(--motion-normal) var(--motion-ease); }
+.app-window[data-platform="win32"] app-notices, .app-window[data-platform="linux"] app-notices { --notice-top: calc(var(--inset-top) + var(--size-window-control-inset) + var(--size-window-control-h) + var(--space-2)); }
+.app-window[data-platform="darwin"] app-notices { --notice-left: max(var(--inset-left), var(--size-window-lights)); }
+.app-notice-toast { width: var(--width); }
+.app-notice { display: flex; align-items: flex-start; gap: var(--space-2); width: var(--size-notice); max-width: 100%; padding: var(--space-3); border: var(--size-border) solid var(--role-notice-border); border-radius: var(--radius-lg); background: var(--role-notice); color: var(--role-notice-fg); box-shadow: var(--shadow-lg); font-size: var(--font-size-sm); pointer-events: auto; }
 /* A notice is drawn as the Settings and About cards are (issue 342): the raised card, its plain border, its corners and
    its shadow, and its X the solid one drawn as the send button is, so every card over the app reads as one family. */
 .app-notice-body { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; flex: 1; overflow-wrap: anywhere; }
@@ -1114,18 +1115,13 @@ app-notices { position: absolute; top: calc(var(--inset-top) + var(--space-2)); 
 .app-notice-action { pointer-events: auto; align-self: flex-start; border: 0; border-radius: var(--radius-pill); background: var(--role-button); color: var(--role-button-fg); cursor: pointer; padding: var(--space-1) var(--space-3); font-weight: var(--font-weight-medium); }
 .app-notice-action:hover { background: var(--role-button-hover); }
 .app-notice-action:active { background: var(--role-button-press); }
-@keyframes notice-in { from { opacity: 0; transform: translateX(100%); } to { opacity: 1; transform: translateX(0); } }
-@keyframes notice-down { from { opacity: 0; transform: translateY(-100%); } to { opacity: 1; transform: translateY(0); } }
-@media (max-width: 640px) { .app-notice { animation-name: notice-down; } }
 /* A notice is a floating card above EVERY surface at every width (issues 191, 253): it is never placed in the flow, so
    its arrival moves nothing under it, and its stack sits above the sheet's own layer, so a card answering a press on the
    sheet (About's Check for updates) is always seen and always takes its own press first. Only a card takes a press; the
    stack around it does not, so the surface behind keeps its gestures everywhere but on a card. */
 @media (max-width: 640px) {
-  .app-notice-stack { align-items: stretch; }
   .app-notice { width: auto; border-radius: var(--radius-sheet); }
 }
-@media (prefers-reduced-motion: reduce) { .app-notice { animation: none; } }
 /* Raised surfaces keep the foreground supplied by their theme. */
 .filter-menu, .message-menu, .attachment-file, .emoji-picker, .sheet-rows, .staged-file, .load-older { color: var(--color-bg-raised-fg); }
 

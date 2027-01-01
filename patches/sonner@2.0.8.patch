@@ -1,0 +1,24 @@
+diff --git a/dist/index.js b/dist/index.js
+index 394dbc2272f43b84642b0f9d5cc7eb1eacb0ffb3..7de977a1ab023e5b7ee577c0ab93a5477d16d7d9 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -1,5 +1,7 @@
+ 'use client';
+ function __insertCSS(code) {
++  // The page ships dist/styles.css in its own stylesheet: the page's style-src 'self' refuses an injected <style> (issue 556).
++  return;
+   if (!code || typeof document == 'undefined') return
+   let head = document.head || document.getElementsByTagName('head')[0]
+   let style = document.createElement('style')
+diff --git a/dist/index.mjs b/dist/index.mjs
+index c124f821a68f7070647a5a04441d0caa53689662..37963bcd01132480e698b8b385d95b305e411b64 100644
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -1,5 +1,7 @@
+ 'use client';
+ function __insertCSS(code) {
++  // The page ships dist/styles.css in its own stylesheet: the page's style-src 'self' refuses an injected <style> (issue 556).
++  return;
+   if (!code || typeof document == 'undefined') return
+   let head = document.head || document.getElementsByTagName('head')[0]
+   let style = document.createElement('style')

@@ -43,7 +43,7 @@ test('every state\u2019s label is drawn through the kit, not hand-written per co
   assert.match(about, /class="button primary action-button about-check"/, 'Check for updates wears the shared action-button class');
   assert.match(about, /@click=\$\{press\(/, 'the button goes through the one kit press, so it is debounced');
   const notices = read('core/app/components/app-notices.js');
-  assert.match(notices, /actionButtonLabels\(/, 'the notice action uses the one kit button');
+  assert.match(notices, /actionButtonLabels\(|<ActionButtonLabels /, 'the notice action uses the one kit button');
 });
 
 test('a standalone action button is centred in its card or page', () => {
