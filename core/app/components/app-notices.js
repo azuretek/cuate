@@ -62,8 +62,10 @@ function AppNotices({ host, notices = [], runAction }) {
     <Toaster
       position="top-right"
       containerAriaLabel="App notices"
-      offset={{ top: 'var(--notice-top)', right: 'var(--notice-right)', left: 'var(--notice-left)' }}
-      mobileOffset={{ top: 'var(--notice-top)', right: 'var(--notice-right)', left: 'var(--notice-left)' }}
+      // A card sits one --space-1 below the stack's edge, as it did when the stack's padding placed it, so on a phone its
+      // top clears the header's search row rather than landing on its edge.
+      offset={{ top: 'calc(var(--notice-top) + var(--space-1))', right: 'var(--notice-right)', left: 'var(--notice-left)' }}
+      mobileOffset={{ top: 'calc(var(--notice-top) + var(--space-1))', right: 'var(--notice-right)', left: 'var(--notice-left)' }}
       gap={8}
       style={{ '--width': 'var(--size-notice)' }}
       toastOptions={{ unstyled: true, className: 'app-notice-toast' }}

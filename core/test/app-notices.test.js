@@ -63,8 +63,8 @@ test('notice geometry clears safe areas, controls and composer with directional 
   // Sonner draws the stack from the stylesheet's offsets (issue 556), so where it sits is still this file's.
   assert.match(css, /app-notices \{[^}]*--notice-top: calc\(var\(--inset-top\) \+ var\(--space-2\)\)/, 'on a phone the stack starts at the top edge, below the status bar');
   const src = readFileSync(new URL('../app/components/app-notices.js', import.meta.url), 'utf8');
-  assert.match(src, /offset=\{\{ top: 'var\(--notice-top\)', right: 'var\(--notice-right\)', left: 'var\(--notice-left\)' \}\}/, 'Sonner takes its offsets from the stylesheet');
-  assert.match(src, /mobileOffset=\{\{ top: 'var\(--notice-top\)'/, 'on a phone too');
+  assert.match(src, /offset=\{\{ top: 'calc\(var\(--notice-top\) \+ var\(--space-1\)\)', right: 'var\(--notice-right\)', left: 'var\(--notice-left\)' \}\}/, 'Sonner takes its offsets from the stylesheet, a card one space below the stack edge');
+  assert.match(src, /mobileOffset=\{\{ top: 'calc\(var\(--notice-top\) \+ var\(--space-1\)\)'/, 'on a phone too');
   assert.match(css, /app-notices[^}]+var\(--inset-right\)[^}]+var\(--inset-left\)/);
   assert.match(tokens.size['notice-stack'], /var\(--inset-top\)[^)]*var\(--inset-bottom\)/);
   assert.match(tokens.size['notice-stack'], /size-composer-max/);
