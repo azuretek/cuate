@@ -9,8 +9,18 @@ import { createRoot } from 'react-dom/client';
 export { createElement };
 export { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-export function reactElement(Component, { properties = [] } = {}) {
+export function reactElement(Component, { properties = [], attributes = [] } = {}) {
   class ReactHost extends HTMLElement {
+    // An attribute the element names is handed over as a prop of the same name, so a parent can write it in markup
+    // (<app-menu dismiss="sort">) where a guard reads it.
+    static observedAttributes = attributes;
+
+    attributeChangedCallback(name, previous, value) {
+      if (previous === value) return;
+      this.reactProps = { ...this.reactProps, [name]: value };
+      this.draw();
+    }
+
     constructor() {
       super();
       this.reactProps = {};

@@ -117,7 +117,7 @@ app-root { display: block; height: 100%; }
 .filter-button:hover, .sort-button:hover, .gear-button:hover { background: var(--role-head-icon-hover); color: var(--role-head-icon-hover-fg); }
 .filter-button[aria-expanded="true"], .sort-button[aria-expanded="true"] { background: var(--role-head-icon-open); color: var(--role-head-icon-open-fg); }
 .filter-button:focus-visible, .sort-button:focus-visible, .gear-button:focus-visible { outline: var(--size-border) solid var(--color-accent); outline-offset: calc(-1 * var(--size-border)); }
-.filter-menu { position: absolute; top: 100%; left: var(--space-3); right: var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); background: var(--role-menu); color: var(--role-menu-fg); border: var(--size-border) solid var(--role-menu-border); border-radius: var(--radius-md); box-shadow: var(--role-menu-shadow); z-index: 4; }
+.filter-menu { position: relative; width: calc(var(--anchor-width) - var(--space-3) * 2); display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); background: var(--role-menu); color: var(--role-menu-fg); border: var(--size-border) solid var(--role-menu-border); border-radius: var(--radius-md); box-shadow: var(--role-menu-shadow); }
 .filter-menu-row { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 .text-button { background: none; border: 0; color: var(--color-accent); cursor: pointer; padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); }
 .text-button:hover { background: var(--color-bg-sunken); }
@@ -861,7 +861,17 @@ app-chat-list, .messages, .sheet-body, .emoji-row, .emoji-grid, .composer textar
 }
 
 /* The sort choices open under the sort icon, drawn as the filter menu is. */
-.sort-menu { position: absolute; top: 100%; left: var(--space-3); right: var(--space-3); display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2); background: var(--role-menu); color: var(--role-menu-fg); border: var(--size-border) solid var(--role-menu-border); border-radius: var(--radius-md); box-shadow: var(--role-menu-shadow); z-index: 4; }
+.sort-menu { position: relative; width: calc(var(--anchor-width) - var(--space-3) * 2); display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2); background: var(--role-menu); color: var(--role-menu-fg); border: var(--size-border) solid var(--role-menu-border); border-radius: var(--radius-md); box-shadow: var(--role-menu-shadow); }
+/* The header's menus are drawn by Base UI into the header's menu layer (issue 556): the positioner places each under the
+   header at the header's width and stacks it over the list, and each grows from the header and shrinks back with the
+   message menu's own shape. Neither the layer nor the host elements take a place in the header's row. */
+.menu-layer, app-menu { display: contents; }
+.menu-positioner { z-index: 4; }
+.menu-choices { display: contents; }
+.sort-menu, .filter-menu { transform-origin: top center; transition: opacity var(--motion-grow) var(--motion-ease), transform var(--motion-grow) var(--motion-ease); }
+.sort-menu[data-starting-style], .sort-menu[data-ending-style], .filter-menu[data-starting-style], .filter-menu[data-ending-style] { opacity: 0; transform: scaleY(0.85); }
+.sort-choice[data-highlighted] { background: var(--role-menu-hover); color: var(--role-menu-hover-fg); outline: none; }
+@media (prefers-reduced-motion: reduce) { .sort-menu, .filter-menu { transition: none; } }
 .sort-choice { display: flex; align-items: center; gap: var(--space-2); background: none; border: 0; color: var(--role-menu-fg); text-align: left; cursor: pointer; padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); }
 .sort-choice:hover { background: var(--role-menu-hover); color: var(--role-menu-hover-fg); }
 .sort-choice:active { background: var(--role-menu-press); }
