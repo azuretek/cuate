@@ -23,7 +23,8 @@ export function caretAnchor(pop) {
 // hold the rule that a popover never opens without a caret, or with one that points nowhere.
 export function aimCarets(host) {
   const out = [];
-  for (const pop of host.querySelectorAll('[data-popover]')) {
+  // A popup that aims its own caret as it mounts (useCaret in core/kit/menu.js, issue 556) is left to it.
+  for (const pop of host.querySelectorAll('[data-popover]:not([data-caret-self])')) {
     const anchor = caretAnchor(pop);
     const align = pop.dataset.popoverAlign || 'center';
     const style = getComputedStyle(pop);

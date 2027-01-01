@@ -28,6 +28,7 @@ import { checkAnswer, capability, phoneUpdate, transferDetail } from '../rules/u
 import { durationMs } from '../../kit/rules/press.js';
 import { withRuntime } from '../../kit/rules/build.js';
 import './app-notices.js';
+import './app-menu.js';
 import { screenFor } from '../rules/screens.js';
 import { SLOP, isEdgeStart, isHorizontal, progressFor, settlesOpenAt, velocityFor } from '../rules/drawer.js';
 import { controlLayout } from '../rules/bar-layout.js';
@@ -1913,16 +1914,21 @@ class AppRoot extends KitElement {
   }
 
   // The dropdown the filter icon opens: everything filterChats supports, which is unread, direct and group chats. A filter that is on reads as pressed, and pressing it again turns it off.
+  // Drawn by the app-menu element (issue 556) into the header's menu layer; this component keeps whether it is open, registers it
+  // with the kit's dismiss behaviour by the name it hands down, and decides what a press does.
   filterMenu() {
     const f = this.filters || emptyFilters();
-    const toggle = (key, value) => this.setFilters({ [key]: f[key] === value ? null : value });
-    return html`<div class="filter-menu" role="group" aria-label="Filter conversations" data-dismiss="filter" data-popover data-popover-edge="top">
-      <div class="filter-menu-row">
-        <button type="button" class="chip" aria-pressed=${f.unread ? 'true' : 'false'} @click=${press(() => this.setFilters({ unread: !f.unread }))}>Unread</button>
-        <button type="button" class="chip" aria-pressed=${f.kind === 'direct' ? 'true' : 'false'} @click=${press(() => toggle('kind', 'direct'))}>Direct</button>
-        <button type="button" class="chip" aria-pressed=${f.kind === 'group' ? 'true' : 'false'} @click=${press(() => toggle('kind', 'group'))}>Group chats</button>
-      </div>
-    </div>`;
+    const items = [
+      { value: 'unread', label: 'Unread', checked: Boolean(f.unread) },
+      { value: 'direct', label: 'Direct', checked: f.kind === 'direct' },
+      { value: 'group', label: 'Group chats', checked: f.kind === 'group' },
+    ];
+    const pick = (value) => {
+      const now = this.filters || emptyFilters();
+      if (value === 'unread') this.setFilters({ unread: !now.unread });
+      else this.setFilters({ kind: now.kind === value ? null : value });
+    };
+    return html`<app-menu dismiss="filter" .open=${this.filterOpen} .kind=${'toggles'} .label=${'Filter conversations'} .panel=${'filter-menu'} .items=${items} .layerOf=${this.menuLayer} .anchorOf=${this.menuAnchor} .aimOf=${() => this.querySelector('.sidebar-head .filter-button')} .onPick=${pick} .onClose=${() => { this.filterOpen = false; }}></app-menu>`;
   }
 
   // --- Search terms (issue 133). Typing filters live; Enter commits the text as a term in the chosen mode and clears the
@@ -1960,11 +1966,8 @@ class AppRoot extends KitElement {
   // the same setting the list has always read.
   sortMenu() {
     const current = normalizeSort(this.settings['chats.sort']);
-    return html`<div class="sort-menu" role="menu" aria-label="Sort conversations" data-dismiss="sort" data-popover data-popover-edge="top">
-      ${SORT_ORDERS.map((o) => html`<button type="button" class="sort-choice" role="menuitemradio" aria-checked=${o === current ? 'true' : 'false'} @click=${press(() => this.chooseSort(o))}>
-        <span class="sort-check" aria-hidden="true">${o === current ? html`<span class="icon" data-icon="check" aria-hidden="true"></span>` : nothing}</span>${SORT_LABELS[o]}
-      </button>`)}
-    </div>`;
+    const items = SORT_ORDERS.map((o) => ({ value: o, label: SORT_LABELS[o], checked: o === current }));
+    return html`<app-menu dismiss="sort" .open=${this.sortOpen} .kind=${'radio'} .label=${'Sort conversations'} .panel=${'sort-menu'} .items=${items} .layerOf=${this.menuLayer} .anchorOf=${this.menuAnchor} .aimOf=${() => this.querySelector('.sidebar-head .sort-button')} .onPick=${(o) => this.chooseSort(o)} .onClose=${() => { this.sortOpen = false; }}></app-menu>`;
   }
 
   chooseSort(sort) {
@@ -1977,12 +1980,14 @@ class AppRoot extends KitElement {
   searchMenu() {
     const f = this.filters || emptyFilters();
     const notes = { contact: 'Names and people in a chat', text: 'Words inside messages' };
-    return html`<div class="sort-menu search-menu" role="menu" aria-label="Search by" data-dismiss="search" data-popover data-popover-edge="top">
-      ${SEARCH_MODES.map((m) => html`<button type="button" class="sort-choice" role="menuitemradio" aria-checked=${m === f.mode ? 'true' : 'false'} @click=${press(() => { this.searchOpen = false; this.setFilters({ mode: m }); })}>
-        <span class="sort-check" aria-hidden="true">${m === f.mode ? html`<span class="icon" data-icon="check" aria-hidden="true"></span>` : nothing}</span><span class="search-choice">${SEARCH_MODE_LABELS[m]} search<span class="sort-choice-note">${notes[m] || ''}</span></span>
-      </button>`)}
-    </div>`;
+    const items = SEARCH_MODES.map((m) => ({ value: m, label: SEARCH_MODE_LABELS[m] + ' search', note: notes[m] || '', checked: m === f.mode }));
+    return html`<app-menu dismiss="search" .open=${this.searchOpen} .kind=${'radio'} .label=${'Search by'} .panel=${'sort-menu search-menu'} .items=${items} .layerOf=${this.menuLayer} .anchorOf=${this.menuAnchor} .aimOf=${() => this.querySelector('.sidebar-head .search-mode-button')} .onPick=${(m) => { this.searchOpen = false; this.setFilters({ mode: m }); }} .onClose=${() => { this.searchOpen = false; }}></app-menu>`;
   }
+
+  // The header's menu layer, where each app-menu element draws its popup, and the header it sits under at the header's width.
+  menuLayer = () => this.querySelector('.sidebar-head .menu-layer');
+
+  menuAnchor = () => this.querySelector('.sidebar-head');
 
   // --- Edit mode. The page owns the selection, so the header can select all and act on the count, and a delete is
   // held behind the confirm gate before anything is hidden. ---
@@ -2140,9 +2145,8 @@ class AppRoot extends KitElement {
       <button type="button" class="filter-button" aria-label="Filter conversations" aria-haspopup="true" data-dismiss-keep="filter sort" aria-expanded=${this.filterOpen ? 'true' : 'false'} @click=${press(() => { this.filterOpen = !this.filterOpen; this.sortOpen = false; this.searchOpen = false; })}><span class="icon" data-icon="list-filter" aria-hidden="true"></span></button>
       <button type="button" class="sort-button" aria-label="Sort conversations" aria-haspopup="true" data-dismiss-keep="filter sort" aria-expanded=${this.sortOpen ? 'true' : 'false'} @click=${press(() => { this.sortOpen = !this.sortOpen; this.filterOpen = false; this.searchOpen = false; })}><span class="icon" data-icon="arrow-up-down" aria-hidden="true"></span></button>
       <button type="button" class="gear-button" aria-label="Settings" @click=${press(() => this.openSettings())}><span class="icon" data-icon="settings" aria-hidden="true"></span></button>
-      ${this.sortOpen ? this.sortMenu() : nothing}
-      ${this.filterOpen ? this.filterMenu() : nothing}
-      ${this.searchOpen ? this.searchMenu() : nothing}
+      <div class="menu-layer"></div>
+      ${this.sortMenu()}${this.filterMenu()}${this.searchMenu()}
     </header>`;
   }
 

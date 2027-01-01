@@ -467,7 +467,7 @@ test('every close control is the shared close button, whose whole circle takes t
 test('every popover and modal panel dismisses through the kit', () => {
   const openTags = (src) => {
     const out = [];
-    for (const m of src.matchAll(/<([a-z][\w-]*)[\s>]/g)) {
+    for (const m of src.matchAll(/<([A-Za-z][\w.-]*)[\s>]/g)) {
       let depth = 0;
       let j = m.index;
       for (; j < src.length; j += 1) {
@@ -479,7 +479,9 @@ test('every popover and modal panel dismisses through the kit', () => {
     }
     return out;
   };
-  const PANEL = /role="(?:menu|dialog|alertdialog)"|aria-modal="true"|class="(?:[^"]*\s)?(?:[\w-]+-(?:menu|popover|picker|pop|modal)|sheet)(?![\w-])/;
+  // A Base UI popup from the kit (core/kit/menu.js) is a panel too (issue 556), and a React component names its class
+  // with className.
+  const PANEL = /role="(?:menu|dialog|alertdialog)"|aria-modal="true"|class(?:Name)?="(?:[^"]*\s)?(?:[\w-]+-(?:menu|popover|picker|pop|modal)|sheet)(?![\w-])|^<(?:Menu|Popover)\.Popup\b/;
   const files = walk('core/app/components').filter((f) => CODE.test(f));
   const sources = Object.fromEntries(files.map((f) => [f, read(f)]));
   const registered = (src) => new Set([...src.matchAll(/dismissable\(this,\s*\{\s*name:\s*'([^']+)'/g)].map((m) => m[1]));
@@ -492,7 +494,7 @@ test('every popover and modal panel dismisses through the kit', () => {
       if (PANEL.test(tag)) {
         found.push(f + ' ' + tag.slice(0, 60));
         const literal = /data-dismiss="([^"]+)"/.exec(tag);
-        const handed = /data-dismiss=\$\{this\.dismiss\}/.test(tag);
+        const handed = /data-dismiss=(?:\$\{this\.dismiss\}|\{dismiss\})/.test(tag);
         assert.ok(literal || handed, f + ': a panel that does not dismiss through the kit (no data-dismiss): ' + tag.slice(0, 100));
         if (literal) for (const n of literal[1].split(/\s+/)) assert.ok(names.has(n), f + ': data-dismiss="' + n + '" is not registered with dismissable() in this component');
         if (handed) {
@@ -519,7 +521,8 @@ test('every popover and modal panel dismisses through the kit', () => {
     }
     assert.ok(used > 0, el + ' is never drawn');
   }
-  assert.ok(found.length >= 9, 'the guard found the panels: ' + found.join('; '));
+  // The three header menus are now one <app-menu> drawn three times, whose two Base UI popups are counted once each.
+  assert.ok(found.length >= 8, 'the guard found the panels: ' + found.join('; '));
   for (const f of files) {
     const src = sources[f];
     assert.equal(/document\.addEventListener\(\s*'(?:pointerdown|mousedown|click|touchstart)'/.exec(src), null, f + ' listens for presses on the whole document beside the kit');
@@ -539,7 +542,7 @@ test('every popover and modal panel dismisses through the kit', () => {
 test('every menu, popover and picker wears the shared caret', () => {
   const openTags = (src) => {
     const out = [];
-    for (const m of src.matchAll(/<([a-z][\w-]*)[\s>]/g)) {
+    for (const m of src.matchAll(/<([A-Za-z][\w.-]*)[\s>]/g)) {
       let depth = 0;
       let j = m.index;
       for (; j < src.length; j += 1) {
@@ -551,7 +554,7 @@ test('every menu, popover and picker wears the shared caret', () => {
     }
     return out;
   };
-  const POP = /class="(?:[^"]*\s)?(?:[\w-]+-(?:menu|pop|popover|picker))(?![\w-])/;
+  const POP = /class(?:Name)?="(?:[^"]*\s)?(?:[\w-]+-(?:menu|pop|popover|picker))(?![\w-])|^<(?:Menu|Popover)\.Popup\b/;
   // A new menu that names its panel another way still has to wear the caret: menu semantics mark a popover too, so a
   // bare panel with role="menu" fails here rather than shipping without one.
   const MENU_ROLE = /role="(?:menu|menubar)"/;
@@ -570,10 +573,19 @@ test('every menu, popover and picker wears the shared caret', () => {
   assert.match(css, /\[data-popover\]::before\b/, 'the one caret is drawn from data-popover');
   // Every surface that opens a popover, the emoji panel named with the rest, aims its caret through the kit rule. A
   // surface added without the caret marks, or without an aimCarets() call, fails here.
+  // The header's three menus are one <app-menu> (issue 556): app-root hands each its panel class, and app-menu's Base UI
+  // popups carry the caret marks and aim it with the kit's useCaret().
+  const root = read('core/app/components/app-root.js');
+  for (const panel of ['sort-menu', 'filter-menu', 'sort-menu search-menu']) assert.ok(root.includes(".panel=${'" + panel + "'}"), 'the header draws its ' + panel + ' through <app-menu>');
+  const menu = read('core/app/components/app-menu.js');
+  const popups = [...menu.matchAll(/<(?:Menu|Popover)\.Popup\b[^>]*>/g)].map((m) => m[0]);
+  assert.equal(popups.length, 2, 'app-menu draws a menu and a popover');
+  for (const p of popups) assert.ok(/data-popover(?:\s|>)/.test(p) && /data-popover-edge="top"/.test(p), 'an app-menu popup wears the caret: ' + p);
+  assert.match(menu, /useCaret\(\{ aimOf, anchorOf, open \}\)/, 'app-menu aims its caret');
+  assert.equal((menu.match(/ref=\{popup\}/g) || []).length, 2, 'each popup takes the caret ref');
+  assert.equal((menu.match(/data-caret-self>/g) || []).length, 2, 'each popup is left to its own aim');
+  assert.match(read('core/kit/popover.js'), /\[data-popover\]:not\(\[data-caret-self\]\)/, 'aimCarets leaves a self-aimed popup alone');
   const surfaces = [
-    ['the chats sort menu', 'core/app/components/app-root.js', 'sort-menu'],
-    ['the filter menu', 'core/app/components/app-root.js', 'filter-menu'],
-    ['the search-mode menu', 'core/app/components/app-root.js', 'search-menu'],
     ["the conversation's message menu", 'core/app/components/app-conversation.js', 'message-pop'],
     ['the emoji panel', 'core/app/components/app-emoji-picker.js', 'emoji-picker'],
   ];
