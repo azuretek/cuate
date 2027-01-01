@@ -1,4 +1,4 @@
-import { reactElement, useRef } from '../../kit/react.js';
+import { reactElement } from '../../kit/react.js';
 import { Menu, Popover, useCaret } from '../../kit/menu.js';
 import { press } from '../../kit/press.js';
 
@@ -12,8 +12,7 @@ import { press } from '../../kit/press.js';
 // kind "radio" is a list of choices, one marked (the sort order, the search mode); kind "toggles" is a row of chips
 // each on or off (the filters), which stays open while they are changed.
 function AppMenu({ dismiss, open = false, kind = 'radio', label = '', panel = '', items = [], layerOf, anchorOf, aimOf, onPick, onClose }) {
-  const popup = useRef(null);
-  useCaret(popup, aimOf, open);
+  const popup = useCaret({ aimOf, anchorOf, open });
   const layer = typeof layerOf === 'function' ? layerOf() : null;
   if (!layer) return null;
   const change = (next, details) => {
@@ -26,7 +25,7 @@ function AppMenu({ dismiss, open = false, kind = 'radio', label = '', panel = ''
       <Popover.Root open={open} onOpenChange={change} modal={false}>
         <Popover.Portal container={layer}>
           <Popover.Positioner {...place}>
-            <Popover.Popup ref={popup} className={panel} aria-label={label} data-dismiss={dismiss} data-popover data-popover-edge="top">
+            <Popover.Popup ref={popup} className={panel} aria-label={label} data-dismiss={dismiss} data-popover data-popover-edge="top" data-caret-self>
               <div className="filter-menu-row">
                 {items.map((it) => <button key={it.value} type="button" className="chip" aria-pressed={it.checked ? 'true' : 'false'} onClick={press(() => onPick?.(it.value))}>{it.label}</button>)}
               </div>
@@ -41,7 +40,7 @@ function AppMenu({ dismiss, open = false, kind = 'radio', label = '', panel = ''
     <Menu.Root open={open} onOpenChange={change} modal={false}>
       <Menu.Portal container={layer}>
         <Menu.Positioner {...place}>
-          <Menu.Popup ref={popup} className={panel} aria-label={label} data-dismiss={dismiss} data-popover data-popover-edge="top">
+          <Menu.Popup ref={popup} className={panel} aria-label={label} data-dismiss={dismiss} data-popover data-popover-edge="top" data-caret-self>
             <Menu.RadioGroup className="menu-choices" value={current} onValueChange={(value) => onPick?.(value)}>
               {items.map((it) => (
                 <Menu.RadioItem key={it.value} value={it.value} className="sort-choice" closeOnClick>

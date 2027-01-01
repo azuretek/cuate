@@ -5,6 +5,7 @@
 // of the same name, with host, the element itself, so emit() raises its events where a Lit parent listens for them.
 import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
+import { flushSync } from 'react-dom';
 
 export { createElement };
 export { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -43,7 +44,9 @@ export function reactElement(Component, { properties = [], attributes = [] } = {
     }
 
     draw() {
-      if (this.reactRoot) this.reactRoot.render(createElement(Component, { ...this.reactProps, host: this }));
+      // Drawn before this returns, as a Lit element's update is: a host that sets a property, or a script that reads the
+      // element after the host's update, sees the new DOM rather than one React has still to schedule (issue 556).
+      if (this.reactRoot) flushSync(() => this.reactRoot.render(createElement(Component, { ...this.reactProps, host: this })));
     }
   }
   for (const name of properties) {

@@ -581,7 +581,10 @@ test('every menu, popover and picker wears the shared caret', () => {
   const popups = [...menu.matchAll(/<(?:Menu|Popover)\.Popup\b[^>]*>/g)].map((m) => m[0]);
   assert.equal(popups.length, 2, 'app-menu draws a menu and a popover');
   for (const p of popups) assert.ok(/data-popover(?:\s|>)/.test(p) && /data-popover-edge="top"/.test(p), 'an app-menu popup wears the caret: ' + p);
-  assert.match(menu, /useCaret\(popup, aimOf, open\)/, 'app-menu aims its caret');
+  assert.match(menu, /useCaret\(\{ aimOf, anchorOf, open \}\)/, 'app-menu aims its caret');
+  assert.equal((menu.match(/ref=\{popup\}/g) || []).length, 2, 'each popup takes the caret ref');
+  assert.equal((menu.match(/data-caret-self>/g) || []).length, 2, 'each popup is left to its own aim');
+  assert.match(read('core/kit/popover.js'), /\[data-popover\]:not\(\[data-caret-self\]\)/, 'aimCarets leaves a self-aimed popup alone');
   const surfaces = [
     ["the conversation's message menu", 'core/app/components/app-conversation.js', 'message-pop'],
     ['the emoji panel', 'core/app/components/app-emoji-picker.js', 'emoji-picker'],
