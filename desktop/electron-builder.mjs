@@ -20,7 +20,7 @@ export default {
   directories: { app: '.', output: 'dist', buildResources: 'build' },
   asar: true,
   files: ['src/**', 'package.json', 'build/icon.png'],
-  extraResources: [{ from: '../core', to: 'core', filter: ['app/**', 'kit/**', 'spec/**'] }],
+  extraResources: [{ from: '../core', to: 'core', filter: ['app/**', 'build/**', 'kit/**', 'spec/**'] }],
   // Flat keys: a nested object under extraMetadata lands as the deprecated --em.build switch and electron-builder refuses it.
   extraMetadata: { version: process.env.BUILD_VERSION || versionFile.version, buildCommit, buildTime },
   artifactName: naming.slug + '-desktop-${version}-${arch}.${ext}',

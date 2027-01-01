@@ -25,7 +25,7 @@ const RENAMED_MIN_TOKENS = 20;
 // starts, and its parameters and body as tokens.
 function functionsIn(file, src) {
   const linter = new Linter();
-  const fatal = linter.verify(src, { languageOptions: { ecmaVersion: 2024, sourceType: 'module' } }).filter((m) => m.fatal);
+  const fatal = linter.verify(src, { languageOptions: { ecmaVersion: 2024, sourceType: 'module', parserOptions: { ecmaFeatures: { jsx: true } } } }).filter((m) => m.fatal);
   assert.deepEqual(fatal, [], file + ' does not parse');
   const code = linter.getSourceCode();
   const found = [];

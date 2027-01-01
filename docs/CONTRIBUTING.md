@@ -15,7 +15,8 @@
 - A value several places must agree on lives in one spec under `core/spec/`, and the rest read it (`core/test/guards.test.js`).
 - The server keeps no copy of code `core/` owns: a server function with the same name and body as a core one, or a longer one with a core function's body under another name, fails `core/test/shared-code.test.js`. Export the core function and import it.
 - Code never carries the product's name; it reads `core/spec/naming.json` ("the product name lives only where naming.json says").
-- Framework code in `core/kit/` imports only from the kit ("framework code in core/kit imports only from core/kit").
+- Framework code in `core/kit/` imports only from the kit and the packages `core/package.json` declares ("framework code in core/kit imports only from core/kit and the packages core declares").
+- The page is the committed bundle `core/build/page.js`: after changing anything under `core/app` or `core/kit`, run `pnpm run page` and commit the result, or `pnpm run build` fails (#556).
 - Modules under `rules/` do no I/O and read no clock ("rule modules do no I/O").
 - Every custom element is defined in core ("every custom element is defined in core").
 - Component CSS takes every colour and length from the tokens ("component CSS carries no literal colours or lengths").

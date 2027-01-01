@@ -11,6 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
+import { aroundPageEntry } from './lib/page-entry.mjs';
 
 assert.ok(!app.commandLine.hasSwitch('no-sandbox') && !app.commandLine.hasSwitch('disable-setuid-sandbox') && !process.env.ELECTRON_DISABLE_SANDBOX, 'audio proof requires the Chromium sandbox');
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -58,7 +59,7 @@ app.whenReady().then(async () => {
     const file = fixtures.has(url.pathname) ? path.join(root, 'core/test', url.pathname.slice(1)) : path.resolve(root, decodeURIComponent(url.pathname).replace(/^\/+/, ''));
     if (!file.startsWith(root + path.sep) || !existsSync(file)) return new Response('not found', { status: 404 });
     let content = readFileSync(file);
-    if (url.pathname === '/core/app/index.html') content = content.toString().replace('<script type="module" src="main.js"></script>', '<script src="/proof-bridge.js"></script><script type="module" src="main.js"></script>');
+    if (url.pathname === '/core/app/index.html') content = aroundPageEntry(content, { before: '<script src="/proof-bridge.js"></script>' });
     return new Response(content, { headers: { 'content-type': mime[path.extname(file)] || 'application/octet-stream' } });
   });
   win = new BrowserWindow({ show: true, width: 800, height: 900, webPreferences: { contextIsolation: true, sandbox: true, backgroundThrottling: false } });

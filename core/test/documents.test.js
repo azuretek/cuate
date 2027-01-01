@@ -118,8 +118,9 @@ test('the viewer shows a document with Open in and Save, and a PDF with its page
 
 test('pdf.js is bundled: loaded from the app, its worker from the app, and pinned', () => {
   const kit = readFileSync(new URL('../kit/pdf.js', import.meta.url), 'utf8');
-  assert.match(kit, /import\(VENDOR \+ 'pdf\.min\.js'\)/, 'the library is the vendored copy');
-  assert.match(kit, /workerSrc = new URL\(VENDOR \+ 'pdf\.worker\.min\.js', import\.meta\.url\)/, 'the worker is the vendored copy beside it');
+  assert.match(kit, /new URL\('\.\.\/kit\/vendor\/pdfjs\/', document\.baseURI\)/, 'the library is read from the kit beside the page, wherever the page bundle runs it from (issue 556)');
+  assert.match(kit, /import\(VENDOR\(\) \+ 'pdf\.min\.js'\)/, 'the library is the vendored copy');
+  assert.match(kit, /workerSrc = VENDOR\(\) \+ 'pdf\.worker\.min\.js'/, 'the worker is the vendored copy beside it');
   assert.ok(!/https?:\/\//.test(kit), 'nothing is fetched from the network');
   const readme = readFileSync(new URL('../kit/vendor/README.md', import.meta.url), 'utf8');
   assert.match(readme, /pdf\.js 6\.4\.299/);
