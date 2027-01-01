@@ -15,3 +15,9 @@ import { press } from '../../kit/press.js';
 export function closeButtonHtml({ owner, label, title, size = 'md', look, keep, onClose }) {
   return html`<button type="button" class="close-button" data-close="${owner}" data-size="${size}" data-look=${look || nothing} aria-label="${label}" title="${title || label}" data-dismiss-keep=${keep || nothing} @click=${press(() => onClose())}><span class="icon" data-icon="x" aria-hidden="true"></span></button>`;
 }
+
+// The same control for a React component (issue 556), with the same attributes, glyph and kit press, so a surface drawn
+// by React closes exactly as one drawn by Lit does. The Lit form leaves once no Lit surface draws an X.
+export function CloseButton({ owner, label, title, size = 'md', look, keep, onClose }) {
+  return <button type="button" className="close-button" data-close={owner} data-size={size} data-look={look || undefined} aria-label={label} title={title || label} data-dismiss-keep={keep || undefined} onClick={press(() => onClose())}><span className="icon" data-icon="x" aria-hidden="true" /></button>;
+}

@@ -8,3 +8,4 @@ allowBuilds:
   electron-winstaller: false
 patchedDependencies:
   dmg-builder@26.16.1: patches/dmg-builder@26.16.1.patch
+  sonner@2.0.8: patches/sonner@2.0.8.patch

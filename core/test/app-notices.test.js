@@ -54,19 +54,27 @@ test('notice glyphs come from the shared icon set, not inline SVG', () => {
   assert.equal(src.includes("'circle-x'"), false);
   // The dismiss glyph is the shared close control's (issue 213).
   const close = readFileSync(new URL('../app/components/close-button.js', import.meta.url), 'utf8');
-  assert.ok(tokens.icons.glyphs.x && close.includes('data-icon="x"') && src.includes("closeButtonHtml({ owner: 'notice'"), 'x');
+  assert.ok(tokens.icons.glyphs.x && close.includes('data-icon="x"') && src.includes('<CloseButton owner="notice"'), 'x');
 });
 test('notice geometry clears safe areas, controls and composer with directional reduced motion', () => {
   const css = readFileSync(new URL('../app/styles/app.css', import.meta.url), 'utf8');
   const tokens = JSON.parse(readFileSync(new URL('../spec/tokens.json', import.meta.url)));
   // The safe areas are the stylesheet's one set of insets (issue 175): env(safe-area-inset-*) on iOS, the shell's on Android.
-  assert.match(css, /app-notices \{[^}]*top: calc\(var\(--inset-top\) \+ var\(--space-2\)\)/, 'on a phone the stack starts at the top edge, below the status bar');
+  // Sonner draws the stack from the stylesheet's offsets (issue 556), so where it sits is still this file's.
+  assert.match(css, /app-notices \{[^}]*--notice-top: calc\(var\(--inset-top\) \+ var\(--space-2\)\)/, 'on a phone the stack starts at the top edge, below the status bar');
+  const src = readFileSync(new URL('../app/components/app-notices.js', import.meta.url), 'utf8');
+  assert.match(src, /offset=\{\{ top: 'var\(--notice-top\)', right: 'var\(--notice-right\)', left: 'var\(--notice-left\)' \}\}/, 'Sonner takes its offsets from the stylesheet');
+  assert.match(src, /mobileOffset=\{\{ top: 'var\(--notice-top\)'/, 'on a phone too');
   assert.match(css, /app-notices[^}]+var\(--inset-right\)[^}]+var\(--inset-left\)/);
   assert.match(tokens.size['notice-stack'], /var\(--inset-top\)[^)]*var\(--inset-bottom\)/);
   assert.match(tokens.size['notice-stack'], /size-composer-max/);
-  assert.ok(css.includes('transform: translateX(100%)'));
-  assert.ok(css.includes('@media (max-width: 640px) { .app-notice { animation-name: notice-down; } }'));
-  assert.ok(css.includes('@media (prefers-reduced-motion: reduce) { .app-notice { animation: none; } }'));
+  // The motion is Sonner's (issue 556): cards enter from the top-right stack, pile with the newest in front, spread out
+  // on hover or tap and leave, and its own stylesheet, shipped in core/build/page.css, stills all of it under reduced
+  // motion. The card carries no animation of its own to fight it.
+  assert.match(src, /position="top-right"/);
+  assert.doesNotMatch(css, /@keyframes notice-(?:in|down)/, 'the card has no animation of its own');
+  const vendor = readFileSync(new URL('../build/page.css', import.meta.url), 'utf8');
+  assert.match(vendor, /@media\s*\(prefers-reduced-motion\)\s*\{\s*\[data-sonner-toast\],\s*\[data-sonner-toast\]\s*>\s*\*,\s*\.sonner-loading-bar\s*\{\s*transition:\s*none\s*!important;\s*animation:\s*none\s*!important/, 'reduced motion stills every card');
   assert.doesNotMatch(css, /.banner.update/);
 });
 
@@ -81,7 +89,7 @@ test('a notice floats above every surface and takes its own press (issue 253)', 
   assert.match(root, /<app-notices data-dismiss-keep="sheet about"/, 'a press on a notice never dismisses either sheet');
   // The card body runs its action and nothing else; the close control keeps its own press.
   const src = readFileSync(new URL('../app/components/app-notices.js', import.meta.url), 'utf8');
-  assert.match(src, /@click=\$\{\(e\) => this\.onCard\(e, n\)\}/, 'the card body is a press');
+  assert.match(src, /onClick=\{\(e\) => onCard\(e, n, runAction\)\}/, 'the card body is a press');
   assert.match(src, /closest\('\.close-button'\)/, 'the close control is not the body press');
 });
 
@@ -105,10 +113,10 @@ test('the notice stack draws above every other surface and sits as high as it ca
   // take its own press.
   const win = rules.find((r) => r.selector.includes('[data-platform="win32"] app-notices') && r.selector.includes('[data-platform="linux"] app-notices'));
   assert.ok(win, 'Windows and Linux place the stack themselves');
-  assert.match(win.body, /top: calc\(var\(--inset-top\) \+ var\(--size-window-control-inset\) \+ var\(--size-window-control-h\) \+ var\(--space-2\)\)/, 'below the window controls');
+  assert.match(win.body, /--notice-top: calc\(var\(--inset-top\) \+ var\(--size-window-control-inset\) \+ var\(--size-window-control-h\) \+ var\(--space-2\)\)/, 'below the window controls');
   // A Mac's traffic lights are at the left, so the stack keeps the top edge a phone has and holds its left edge past them.
-  assert.match(css, /\.app-window\[data-platform="darwin"\] app-notices \{ left: max\(var\(--inset-left\), var\(--size-window-lights\)\); \}/, 'a Mac window starts the stack at the top, clear of the traffic lights');
-  assert.doesNotMatch(css, /\[data-platform="darwin"\] app-notices \{[^}]*top:/, 'nothing pushes the Mac stack below the header');
+  assert.match(css, /\.app-window\[data-platform="darwin"\] app-notices \{ --notice-left: max\(var\(--inset-left\), var\(--size-window-lights\)\); \}/, 'a Mac window starts the stack at the top, clear of the traffic lights');
+  assert.doesNotMatch(css, /\[data-platform="darwin"\] app-notices \{[^}]*--notice-top:/, 'nothing pushes the Mac stack below the header');
   assert.doesNotMatch(css, /^app-notices \{[^}]*size-header/m, 'a phone, Windows and Linux do not wait below the header');
 });
 
@@ -198,15 +206,16 @@ test('the read store keeps every id and tolerates a malformed value', () => {
 
 test('a notice carries one control, its X, which closes it on every device (issue 342)', () => {
   const src = readFileSync(new URL('../app/components/app-notices.js', import.meta.url), 'utf8');
-  assert.match(src, /closeButtonHtml\(\{ owner: 'notice'/, 'the close control is still the shared one');
-  assert.match(src, /look: 'solid'/, 'drawn as the send button is');
+  assert.match(src, /<CloseButton owner="notice"/, 'the close control is still the shared one');
+  assert.match(src, /look="solid"/, 'drawn as the send button is');
+  assert.match(src, /onDismiss: \(\) => \{ if \(listed\.current\.has\(n\.id\)\) read\(n\); \}/, 'a card swiped away is read, the same as its X (issue 556)');
   assert.match(src, /new CustomEvent\('notice-read'/, 'closing it is the one thing it announces, so every device clears it');
   assert.equal(/app-notice-read/.test(src), false, 'the mark-as-read control is gone');
   assert.equal(/notice-dismiss/.test(src), false, 'and the local-only dismissal with it');
   const root = readFileSync(new URL('../app/components/app-root.js', import.meta.url), 'utf8');
   assert.equal(/notice-dismiss/.test(root), false, 'the page keeps one handler, not two');
   assert.match(root, /onNoticeRead\(e\) \{/, 'and it writes the read revision to the server');
-  assert.match(src, /class="action-button app-notice-action"/, 'the one action is a button in the card');
+  assert.match(src, /className="action-button app-notice-action"/, 'the one action is a button in the card');
   assert.match(src, /notice\.action\) return/, 'a card with no action takes no press of its own');
   const rules = readFileSync(new URL('../app/rules/app-notices.js', import.meta.url), 'utf8');
   assert.match(rules, /export const NOTICE_READ_KEY = 'notice\.read'/, 'the read state is a server setting');

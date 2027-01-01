@@ -96,7 +96,10 @@ test('no component writes a style attribute, which the page\'s Content-Security-
   // style-src 'self' refuses inline style attributes, so one written in a template never applies: the System, Light,
   // Dark thumb's position was one, and it never left System (issue 135). Custom properties are set with
   // style.setProperty or chosen by an attribute selector in the stylesheet.
-  for (const f of walk('core/app/components')) assert.equal(/\sstyle=/.test(read(f)), false, f + ' writes a style attribute');
+  // A React component's style={{ ... }} object is not an attribute: React applies it through the element's style
+  // property, which the policy leaves alone (Sonner places every notice that way), so only the markup form is refused
+  // (issue 556).
+  for (const f of walk('core/app/components')) assert.equal(/\sstyle=(?!\{\{)/.test(read(f)), false, f + ' writes a style attribute');
 });
 
 test('the page\'s Content-Security-Policy lets the viewer play media it fetched', () => {
@@ -436,11 +439,14 @@ test('every close control is the shared close button, whose whole circle takes t
       assert.ok(!isClose(tag), f + ': a close control of its own; draw it with closeButtonHtml from close-button.js: ' + tag.slice(0, 120));
     }
   }
+  // A Lit surface draws it with closeButtonHtml, a React one with CloseButton (issue 556); both live in the one file.
   for (const [f, owner] of [['core/app/components/app-image-viewer.js', 'viewer'], ['core/app/components/app-conversation.js', 'thread'], ['core/app/components/app-notices.js', 'notice']]) {
-    assert.match(read(f), new RegExp("closeButtonHtml\\(\\{ owner: '" + owner + "'"), f + ' draws its close control through the shared one');
+    assert.match(read(f), new RegExp("closeButtonHtml\\(\\{ owner: '" + owner + "'|<CloseButton owner=\"" + owner + "\""), f + ' draws its close control through the shared one');
   }
   const shared = read(SHARED);
-  assert.ok(buttonTags(shared).length === 1 && /data-icon="x"/.test(shared) && /@click=\$\{press\(/.test(shared), 'the shared control is one button, the x glyph, through the kit press');
+  const sharedTags = buttonTags(shared);
+  assert.ok(sharedTags.length === 2 && sharedTags.every((t) => /data-icon="x"/.test(t)), 'the shared control is one button in each form, the x glyph');
+  assert.ok(/@click=\$\{press\(/.test(sharedTags[0]) && /onClick=\{press\(/.test(sharedTags[1]), 'each goes through the kit press');
   const css = read('core/app/styles/app.css');
   const rule = /^\.close-button \{([^}]*)\}/m.exec(css);
   assert.ok(rule, 'the stylesheet draws the shared control');

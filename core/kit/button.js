@@ -16,3 +16,10 @@ export function actionButtonLabels({ idle, pending, success, failure } = {}) {
   const labels = actionLabels({ idle, pending, success, failure });
   return html`<span class="action-labels">${labels.map((label) => html`<span class="action-label" data-when=${label.state}>${label.text}</span>`)}</span>`;
 }
+
+// The same labels for a React component (issue 556): one box, every state drawn up front, the one matching the press's
+// data-press shown by the stylesheet, exactly as actionButtonLabels draws them for a Lit template.
+export function ActionButtonLabels({ idle, pending, success, failure }) {
+  const labels = actionLabels({ idle, pending, success, failure });
+  return <span className="action-labels">{labels.map((label) => <span key={label.state} className="action-label" data-when={label.state}>{label.text}</span>)}</span>;
+}

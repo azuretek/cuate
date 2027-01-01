@@ -3483,7 +3483,8 @@ async function runSmoke(w) {
     report.updates = report.updates && report.noticeClearMobile;
     if (!wc.debugger.isAttached()) wc.debugger.attach('1.3');
     await wc.debugger.sendCommand('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
-    report.noticeReducedMotion = await js("getComputedStyle(document.querySelector('.app-notice')).animationName === 'none'");
+    // The motion is Sonner's (issue 556): under reduced motion its own stylesheet stills the card that moves.
+    report.noticeReducedMotion = await js("(() => { const t = document.querySelector('[data-sonner-toast]'); if (!t) return false; const s = getComputedStyle(t); return s.animationName === 'none' && s.transitionDuration.split(',').every((d) => parseFloat(d) === 0); })()");
     await wc.debugger.sendCommand('Emulation.setEmulatedMedia', { features: [] });
     report.updates = report.updates && report.noticeReducedMotion;
     await dismissNotice({ js });
