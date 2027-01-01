@@ -86,6 +86,8 @@ test('builder identity and install policy come from the naming spec', () => {
   assert.equal(config.nsis.perMachine, false);
   assert.equal(config.nsis.allowElevation, false);
   assert.equal(config.extraResources[0].to, 'core');
+  // The page is core/build/page.js (issue 556): a packaged app without core/build boots to a page that never draws.
+  for (const dir of ['app/**', 'build/**', 'kit/**', 'spec/**']) assert.ok(config.extraResources[0].filter.includes(dir), 'the package carries core/' + dir);
 });
 // A small server artifact for the fixture version: the checks are the real ones, the files are stand-ins.
 function serverFixture(dir) {

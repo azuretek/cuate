@@ -12,6 +12,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync, mkdtempSync, rmSync
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { aroundPageEntry } from './lib/page-entry.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
@@ -35,7 +36,7 @@ function serve(request) {
   let content = readFileSync(file);
   // The fixture is deferred, so it runs once the document is parsed and its body is there, as the phone shells run it.
   if (url.pathname === '/core/app/index.html') {
-    content = content.toString().replace('<script type="module" src="main.js"></script>', '<script src="/proof-bridge.js"></script><script type="module" src="main.js"></script><script defer src="/core/test/load-order-fixture.js"></script>');
+    content = aroundPageEntry(content, { before: '<script src="/proof-bridge.js"></script>', after: '<script defer src="/core/test/load-order-fixture.js"></script>' });
   }
   return new Response(content, { headers: { 'content-type': MIME[path.extname(file)] || 'application/octet-stream' } });
 }
